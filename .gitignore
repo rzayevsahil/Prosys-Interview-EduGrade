@@ -1,0 +1,62 @@
+# ==========================
+# Node.js & Angular
+# ==========================
+node_modules/
+dist/
+.angular/
+npm-debug.log
+yarn-error.log
+yarn-debug.log
+package-lock.json
+
+# ==========================
+# .NET / Visual Studio
+# ==========================
+[Bb]in/
+[Oo]bj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+
+# IDE & Editors
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.code-workspace
+
+# ==========================
+# Build results & Logs
+# ==========================
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ll]og/
+[Ll]ogs/
+*.log
+
+# ==========================
+# OS generated files
+# ==========================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# ==========================
+# Environment Variables
+# ==========================
+.env
+.env.local
+.env.*.local
+appsettings.Development.json
+appsettings.Production.json

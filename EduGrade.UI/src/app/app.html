@@ -1,0 +1,90 @@
+@if (authService.isAuthenticated()) {
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <i class="fa-solid fa-graduation-cap brand-icon"></i>
+        <span>EduGrade</span>
+      </div>
+      <nav class="sidebar-nav">
+        <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>İdarə Paneli</span>
+        </a>
+
+        
+        @if (authService.hasPermission('Lesson.View')) {
+          <a routerLink="/lessons" routerLinkActive="active" class="nav-item">
+            <i class="fa-solid fa-book"></i>
+            <span>Dərslər</span>
+          </a>
+        }
+        
+        @if (authService.hasPermission('Student.View')) {
+          <a routerLink="/students" routerLinkActive="active" class="nav-item">
+            <i class="fa-solid fa-user-graduate"></i>
+            <span>Tələbələr</span>
+          </a>
+        }
+        
+        @if (authService.hasPermission('Teacher.View')) {
+          <a routerLink="/teachers" routerLinkActive="active" class="nav-item">
+            <i class="fa-solid fa-chalkboard-user"></i>
+            <span>Müəllimlər</span>
+          </a>
+        }
+        
+        @if (authService.hasPermission('Exam.View')) {
+          <a routerLink="/exams" routerLinkActive="active" class="nav-item">
+            <i class="fa-solid fa-file-signature"></i>
+            <span>İmtahanlar</span>
+          </a>
+        }
+        
+        @if (authService.hasPermission('Logs.View')) {
+          <a routerLink="/logs" routerLinkActive="active" class="nav-item">
+            <i class="fa-solid fa-terminal"></i>
+            <span>Sistem Jurnalı</span>
+          </a>
+        }
+      </nav>
+      <div class="sidebar-footer">
+        <button (click)="logout()" class="btn-logout">
+          <i class="fa-solid fa-right-from-bracket"></i>
+          <span>Çıxış</span>
+        </button>
+      </div>
+    </aside>
+    
+    <div class="main-content-wrapper">
+      <header class="top-header">
+        <div class="header-left">
+          <h2 class="page-title">{{ getPageTitle() }}</h2>
+        </div>
+        <div class="header-right">
+          <div class="user-profile" routerLink="/profile" style="cursor: pointer;">
+            <span class="badge" [ngClass]="getRoleBadgeClass(authService.currentUser()?.role)">
+              {{ authService.currentUser()?.role }}
+            </span>
+            <div class="user-info">
+              <div class="username">{{ authService.currentUser()?.firstName ? (authService.currentUser()?.firstName + ' ' + authService.currentUser()?.lastName) : authService.currentUser()?.username }}</div>
+              @if (authService.currentUser()?.email) {
+                <div class="email">{{ authService.currentUser()?.email }}</div>
+              }
+            </div>
+            <div class="avatar">
+              <i class="fa-solid fa-user"></i>
+            </div>
+          </div>
+        </div>
+      </header>
+      
+      <main class="page-content animate-fade-in">
+        <router-outlet></router-outlet>
+      </main>
+    </div>
+  </div>
+} @else {
+  <main class="full-screen-content animate-fade-in">
+    <router-outlet></router-outlet>
+  </main>
+}

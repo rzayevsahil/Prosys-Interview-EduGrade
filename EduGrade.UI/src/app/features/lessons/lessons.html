@@ -1,0 +1,230 @@
+<div class="lessons-container animate-fade-in">
+  <!-- Controls Bar -->
+  <div class="controls-bar glass-card mb-6">
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" [(ngModel)]="searchText" (input)="onSearch()" class="form-control"
+        placeholder="Ad, kod və ya müəllimə görə axtarın...">
+    </div>
+
+    <div class="filter-box">
+      <select [(ngModel)]="filterGrade" (change)="onSearch()" class="form-control">
+        <option value="">Bütün Siniflər</option>
+        @for (grade of [1,2,3,4,5,6,7,8,9,10,11,12]; track grade) {
+        <option [value]="grade">{{ grade }}. Sinif</option>
+        }
+      </select>
+    </div>
+
+    <button (click)="resetFilters()" class="btn btn-ghost">
+      <i class="fa-solid fa-rotate-left"></i> Sıfırla
+    </button>
+
+    @if (authService.hasPermission('Lesson.Create')) {
+    <button (click)="openCreateModal()" class="btn btn-primary ml-auto">
+      <i class="fa-solid fa-plus"></i> Dərs Əlavə Et
+    </button>
+    }
+  </div>
+
+  @if (errorMessage()) {
+  <div class="alert alert-danger mb-6">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>{{ errorMessage() }}</span>
+  </div>
+  }
+
+  <!-- Lessons Table -->
+  @if (loading()) {
+  <div class="loading-state text-center py-6">
+    <i class="fa-solid fa-circle-notch fa-spin spinner-large"></i>
+    <p class="mt-4">Dərslər yüklənir...</p>
+  </div>
+  } @else if (lessons().length === 0) {
+  <div class="glass-card text-center py-8">
+    <i class="fa-solid fa-book-open text-muted" style="font-size: 3rem; margin-bottom: 16px;"></i>
+    <h3>Heç Bir Dərs Tapılmadı</h3>
+    <p class="text-muted">Axtarış meyarlarınıza uyğun heç bir dərs tapılmadı. Filtrlərinizi dəyişdirməyə və ya yeni bir
+      dərs yaratmağa cəhd edin.</p>
+  </div>
+  } @else {
+  <div class="table-container mb-4">
+    <table class="premium-table">
+      <thead>
+        <tr>
+          <th (click)="onSort('code')" class="sortable">Kod <i class="fa-solid"
+              [ngClass]="sortBy() === 'code' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+          </th>
+          <th (click)="onSort('name')" class="sortable">Ad <i class="fa-solid"
+              [ngClass]="sortBy() === 'name' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+          </th>
+          <th (click)="onSort('grade')" class="sortable">Sinif <i class="fa-solid"
+              [ngClass]="sortBy() === 'grade' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+          </th>
+          <th>Müəllim</th>
+          @if (authService.hasPermission('Lesson.Update') || authService.hasPermission('Lesson.Delete')) {
+          <th class="text-center">Əməliyyatlar</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (lesson of lessons(); track lesson.id) {
+        <tr>
+          <td><span class="lesson-code-tag">{{ lesson.code }}</span></td>
+          <td><strong>{{ lesson.name }}</strong></td>
+          <td>{{ lesson.grade }}. Sinif</td>
+          <td>{{ lesson.teacherFirstName }} {{ lesson.teacherLastName }}</td>
+          @if (authService.hasPermission('Lesson.Update') || authService.hasPermission('Lesson.Delete')) {
+          <td class="actions-cell">
+            <div class="d-flex justify-center gap-2">
+              @if (authService.hasPermission('Lesson.Update')) {
+              <button (click)="openEnrollModal(lesson)" class="btn btn-ghost btn-sm btn-icon-only"
+                title="Şagirdləri Təyin Et">
+                <i class="fa-solid fa-users"></i>
+              </button>
+              <button (click)="openEditModal(lesson)" class="btn btn-ghost btn-sm btn-icon-only" title="Dərsi Yenilə">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </button>
+              }
+              @if (authService.hasPermission('Lesson.Delete')) {
+              <button (click)="deleteLesson(lesson.id)" class="btn btn-ghost btn-sm btn-icon-only text-danger"
+                title="Dərsi Sil">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+              }
+            </div>
+          </td>
+          }
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  @if (totalPages() > 1) {
+  <div class="pagination-container d-flex justify-between align-center">
+    <span class="text-muted">{{ totalCount() }} dərsdən {{ lessons().length }} göstərilir</span>
+    <div class="pagination-buttons">
+      <button [disabled]="currentPage() === 1" (click)="onPageChange(currentPage() - 1)" class="pagination-btn">
+        <i class="fa-solid fa-chevron-left"></i> Əvvəlki
+      </button>
+
+      @for (page of [].constructor(totalPages()); track $index) {
+      <button [class.active]="currentPage() === ($index + 1)" (click)="onPageChange($index + 1)" class="pagination-btn">
+        {{ $index + 1 }}
+      </button>
+      }
+
+      <button [disabled]="currentPage() === totalPages()" (click)="onPageChange(currentPage() + 1)"
+        class="pagination-btn">
+        Növbəti <i class="fa-solid fa-chevron-right"></i>
+      </button>
+    </div>
+  </div>
+  }
+  }
+
+  <!-- Create/Edit Lesson Modal -->
+  @if (showCreateModal()) {
+  <div class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>{{ isEditMode() ? 'Dərsi Yenilə' : 'Yeni Dərs Yarat' }}</h3>
+        <button (click)="closeCreateModal()" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Dərs Kodu (Tam olaraq 3 simvol)</label>
+          <input type="text" [(ngModel)]="lessonCode" name="lessonCode" class="form-control" placeholder="MAT"
+            maxlength="3" [disabled]="isEditMode()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Dərs Adı</label>
+          <input type="text" [(ngModel)]="lessonName" name="lessonName" class="form-control" placeholder="Riyaziyyat"
+            maxlength="30">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sinif Səviyyəsi (1 - 11)</label>
+          <input type="number" [(ngModel)]="lessonGrade" name="lessonGrade" class="form-control" placeholder="9" min="1"
+            max="11">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Müəllim</label>
+          <select [(ngModel)]="selectedTeacherId" name="selectedTeacherId" class="form-control">
+            <option value="">-- Müəllim Seçin --</option>
+            @for (teacher of allTeachers(); track teacher.id) {
+            <option [value]="teacher.id">{{ teacher.firstName }} {{ teacher.lastName }} ({{ teacher.email }})</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeCreateModal()" class="btn btn-ghost">Ləğv Et</button>
+        <button (click)="saveLesson()" class="btn btn-primary">Dəyişiklikləri Yadda Saxla</button>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Enroll Students Modal -->
+  @if (showEnrollModal()) {
+  <div class="modal-overlay">
+    <div class="modal-content enroll-modal-content">
+      <div class="modal-header">
+        <h3>Qeydiyyatdan Keçmiş Tələbələri İdarə Et: {{ selectedLesson()?.name }}</h3>
+        <button (click)="closeEnrollModal()" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+
+        <!-- Enroll Form -->
+        <div class="enroll-form-section mb-6">
+          <label class="form-label">Tələbəni Qeydiyyatdan Keçir</label>
+          <div class="d-flex gap-2">
+            <select [(ngModel)]="selectedStudentToEnrollId" class="form-control flex-1">
+              <option value="">-- Tələbə Seçin --</option>
+              @for (student of getAvailableStudents(); track student.id) {
+              <option [value]="student.id">{{ student.firstName }} {{ student.lastName }} (No: {{ student.number }},
+                Sinif: {{ student.grade }})</option>
+              }
+            </select>
+            <button (click)="enrollStudent()" [disabled]="!selectedStudentToEnrollId()" class="btn btn-primary">
+              <i class="fa-solid fa-user-plus"></i> Qeydiyyatdan Keçir
+            </button>
+          </div>
+        </div>
+
+        <!-- Enrolled List -->
+        <h4 class="mb-3">Hal-hazırda Qeydiyyatdan Keçənlər ({{ registeredStudents().length }})</h4>
+        <div class="enrolled-list-container">
+          @if (registeredStudents().length === 0) {
+          <p class="text-center text-muted py-4">Bu dərsdə qeydiyyatdan keçmiş tələbə yoxdur.</p>
+          } @else {
+          <div class="enrolled-list">
+            @for (student of registeredStudents(); track student.id) {
+            <div class="enrolled-item d-flex justify-between align-center">
+              <div class="student-info d-flex align-center justify-between" style="flex: 1; padding-right: 15px;">
+                <div class="d-flex flex-column">
+                  <strong>{{ student.firstName }} {{ student.lastName }}</strong>
+                  <span class="text-muted" style="font-size: 0.78rem;">No: {{ student.number }}</span>
+                </div>
+                <div class="badge-grade text-muted" style="font-weight: 500;">
+                  {{ student.grade }}. Sinif
+                </div>
+              </div>
+              <button (click)="unenrollStudent(student.id)" class="btn-remove-student" title="Tələbəni sil">
+                <i class="fa-solid fa-user-minus"></i>
+              </button>
+            </div>
+            }
+          </div>
+          }
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeEnrollModal()" class="btn btn-ghost">Tamam</button>
+      </div>
+    </div>
+  </div>
+  }
+</div>

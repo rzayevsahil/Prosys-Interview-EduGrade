@@ -1,0 +1,208 @@
+<div class="exams-container animate-fade-in">
+  <!-- Controls Bar -->
+  <div class="controls-bar glass-card mb-6">
+    <div class="filter-box">
+      <select [(ngModel)]="filterLessonId" (change)="onSearch()" class="form-control">
+        <option value="">Bütün Dərslər</option>
+        @for (lesson of lessons(); track lesson.id) {
+        <option [value]="lesson.id">{{ lesson.name }} ({{ lesson.code }})</option>
+        }
+      </select>
+    </div>
+
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" [(ngModel)]="filterSearchTerm" (input)="onSearch()" class="form-control"
+        placeholder="Tələbə adı/nömrəsi, dərs adı/koduna görə axtarın...">
+    </div>
+
+    <button (click)="resetFilters()" class="btn btn-ghost">
+      <i class="fa-solid fa-rotate-left"></i> Sıfırla
+    </button>
+
+    @if (authService.hasPermission('Exam.Create')) {
+    <button (click)="openCreateModal()" class="btn btn-primary ml-auto">
+      <i class="fa-solid fa-plus-square"></i> Qiyməti Qeyd Et
+    </button>
+    }
+  </div>
+
+  @if (errorMessage()) {
+  <div class="alert alert-danger mb-6">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>{{ errorMessage() }}</span>
+  </div>
+  }
+
+  <!-- Exams Table -->
+  @if (loading()) {
+  <div class="loading-state text-center py-6">
+    <i class="fa-solid fa-circle-notch fa-spin spinner-large"></i>
+    <p class="mt-4">İmtahan qiymətləri yüklənir...</p>
+  </div>
+  } @else if (exams().length === 0) {
+  <div class="glass-card text-center py-8">
+    <i class="fa-solid fa-file-invoice text-muted" style="font-size: 3rem; margin-bottom: 16px;"></i>
+    <h3>Heç Bir İmtahan Qiyməti Qeyd Edilməyib</h3>
+    <p class="text-muted">Axtarış filtrlərinizə uyğun heç bir imtahan qeydi tapılmadı. Fərqli bir dərs və ya axtarış
+      sözü seçməyə cəhd edin.</p>
+  </div>
+  } @else {
+  <div class="table-container mb-4">
+    <table class="premium-table">
+      <thead>
+        <tr>
+          <th (click)="onSort('studentNumber')" class="sortable">Tələbə <i class="fa-solid"
+              [ngClass]="sortBy() === 'studentNumber' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+          </th>
+          <th (click)="onSort('lessonCode')" class="sortable">Dərs <i class="fa-solid"
+              [ngClass]="sortBy() === 'lessonCode' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+          </th>
+          <th (click)="onSort('examDate')" class="sortable">İmtahan Tarixi <i class="fa-solid"
+              [ngClass]="sortBy() === 'examDate' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+          </th>
+          <th (click)="onSort('score')" class="sortable">Qiymət (0-5) <i class="fa-solid"
+              [ngClass]="sortBy() === 'score' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+          </th>
+          @if (authService.hasPermission('Exam.Update') || authService.hasPermission('Exam.Delete')) {
+          <th class="text-center">Əməliyyatlar</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (exam of exams(); track exam.id) {
+        <tr>
+          <td>
+            <div class="d-flex flex-column">
+              <strong>{{ exam.studentFirstName }} {{ exam.studentLastName }}</strong>
+              <span class="text-muted" style="font-size: 0.78rem;">No: {{ exam.studentNumber }}</span>
+            </div>
+          </td>
+          <td>
+            <div class="d-flex flex-column">
+              <strong>{{ exam.lessonName }}</strong>
+              <span class="text-muted" style="font-size: 0.78rem;">Kod: {{ exam.lessonCode }}</span>
+            </div>
+          </td>
+          <td>{{ exam.examDate | date:'dd.MM.yyyy' }}</td>
+          <td>
+            <span class="score-badge" [ngClass]="getScoreColorClass(exam.score)">
+              {{ exam.score }} / 5
+            </span>
+          </td>
+          @if (authService.hasPermission('Exam.Update') || authService.hasPermission('Exam.Delete')) {
+          <td class="actions-cell">
+            <div class="d-flex justify-center gap-2">
+              @if (authService.hasPermission('Exam.Update')) {
+              <button (click)="openEditModal(exam)" class="btn btn-ghost btn-sm btn-icon-only" title="Düzəliş Et">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </button>
+              }
+              @if (authService.hasPermission('Exam.Delete')) {
+              <button (click)="deleteExam(exam.id)" class="btn btn-ghost btn-sm btn-icon-only text-danger" title="Sil">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+              }
+            </div>
+          </td>
+          }
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  @if (totalPages() > 1) {
+  <div class="pagination-container d-flex justify-between align-center">
+    <span class="text-muted">{{ totalCount() }} qeyddən {{ exams().length }} göstərilir</span>
+    <div class="pagination-buttons">
+      <button [disabled]="currentPage() === 1" (click)="onPageChange(currentPage() - 1)" class="pagination-btn">
+        <i class="fa-solid fa-chevron-left"></i> Əvvəlki
+      </button>
+
+      @for (page of [].constructor(totalPages()); track $index) {
+      <button [class.active]="currentPage() === ($index + 1)" (click)="onPageChange($index + 1)" class="pagination-btn">
+        {{ $index + 1 }}
+      </button>
+      }
+
+      <button [disabled]="currentPage() === totalPages()" (click)="onPageChange(currentPage() + 1)"
+        class="pagination-btn">
+        Növbəti <i class="fa-solid fa-chevron-right"></i>
+      </button>
+    </div>
+  </div>
+  }
+  }
+
+  <!-- Create/Edit Exam Modal -->
+  @if (showCreateModal()) {
+  <div class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>{{ isEditMode() ? 'İmtahan Qiymətini Yenilə' : 'Yeni İmtahan Qiymətini Qeyd Et' }}</h3>
+        <button (click)="closeCreateModal()" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        @if (errorMessage()) {
+        <div class="alert alert-danger mb-4">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>{{ errorMessage() }}</span>
+        </div>
+        }
+
+        <!-- Select Lesson -->
+        <div class="form-group">
+          <label class="form-label">Dərs</label>
+          <select [(ngModel)]="selectedLessonId" (change)="onLessonChangeInForm()" name="selectedLessonId"
+            class="form-control" [disabled]="isEditMode()">
+            <option value="">-- Bir Dərs Seçin --</option>
+            @for (lesson of lessons(); track lesson.id) {
+            <option [value]="lesson.id">{{ lesson.name }} ({{ lesson.code }})</option>
+            }
+          </select>
+        </div>
+
+        <!-- Select Student (only registered to the lesson) -->
+        <div class="form-group">
+          <label class="form-label">Tələbə (Yalnız qeydiyyatdan keçmiş tələbələr göstərilir)</label>
+          <select [(ngModel)]="selectedStudentId" name="selectedStudentId" class="form-control"
+            [disabled]="isEditMode() || !selectedLessonId()">
+            <option value="">-- Qeydiyyatdan Keçmiş Tələbə Seçin --</option>
+            @for (student of lessonStudents(); track student.id) {
+            <option [value]="student.id">{{ student.firstName }} {{ student.lastName }} (No: {{ student.number }})
+            </option>
+            }
+          </select>
+          @if (!isEditMode() && selectedLessonId() && lessonStudents().length === 0) {
+          <small class="text-danger" style="margin-top: 4px; display: block;">
+            <i class="fa-solid fa-circle-exclamation"></i> Bu dərsdə hələ heç bir tələbə qeydiyyatdan keçməyib. Əvvəlcə
+            tələbələri qeydiyyatdan keçirin!
+          </small>
+          }
+        </div>
+
+        <!-- Exam Date -->
+        <div class="form-group">
+          <label class="form-label">İmtahan Tarixi</label>
+          <input type="date" [(ngModel)]="examDate" name="examDate" class="form-control">
+        </div>
+
+        <!-- Exam Score (0-5) -->
+        <div class="form-group">
+          <label class="form-label">İmtahan Qiyməti (0 - 5)</label>
+          <input type="number" [(ngModel)]="score" name="score" class="form-control"
+            placeholder="0-dan 5-ə qədər qiymət" min="0" max="5">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeCreateModal()" class="btn btn-ghost">Ləğv Et</button>
+        <button (click)="saveExam()"
+          [disabled]="!isEditMode() && (!selectedLessonId() || !selectedStudentId() || lessonStudents().length === 0)"
+          class="btn btn-primary">Qiyməti Yadda Saxla</button>
+      </div>
+    </div>
+  </div>
+  }
+</div>

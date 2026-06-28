@@ -1,0 +1,288 @@
+@if (loading()) {
+<div class="loading-state text-center">
+  <i class="fa-solid fa-circle-notch fa-spin spinner-large"></i>
+  <p class="mt-4">İdarə paneli məlumatları yüklənir...</p>
+</div>
+} @else {
+<div class="dashboard-container animate-fade-in">
+  <!-- Student Dashboard Layout -->
+  @if (authService.currentUser()?.role === 'Student') {
+  <div class="welcome-banner mb-6">
+    <div class="welcome-text">
+      <h1>Yenidən xoş gəlmisiniz, {{ studentProfile()?.firstName }} {{ studentProfile()?.lastName }}!</h1>
+      <p>Tələbə Nömrəsi: <strong>{{ studentProfile()?.number }}</strong> | Sinif Səviyyəsi: <strong>{{
+          studentProfile()?.grade }}</strong></p>
+    </div>
+    <div class="welcome-icon">
+      <i class="fa-solid fa-graduation-cap"></i>
+    </div>
+  </div>
+
+  <!-- Metrics Cards -->
+  <div class="metrics-grid mb-6">
+    <div class="metric-card glass-card">
+      <div class="metric-icon icon-primary">
+        <i class="fa-solid fa-book"></i>
+      </div>
+      <div class="metric-info">
+        <h3>{{ studentLessons().length }}</h3>
+        <p>Yazılmış Dərslər</p>
+      </div>
+    </div>
+
+    <div class="metric-card glass-card">
+      <div class="metric-icon icon-secondary">
+        <i class="fa-solid fa-file-signature"></i>
+      </div>
+      <div class="metric-info">
+        <h3>{{ studentExams().length }}</h3>
+        <p>İştirak Edilən İmtahanlar</p>
+      </div>
+    </div>
+
+    <div class="metric-card glass-card">
+      <div class="metric-icon icon-success">
+        <i class="fa-solid fa-award"></i>
+      </div>
+      <div class="metric-info">
+        <h3>{{ averageScore() }} / 5</h3>
+        <p>Ümumi Orta Qiymət</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student Tables Grid -->
+  <div class="dashboard-grid">
+    <!-- Lessons Enrolled -->
+    <div class="grid-card glass-card">
+      <div class="card-header mb-4 d-flex justify-between align-center">
+        <h3>Qeydiyyatdan Keçdiyim Dərslər</h3>
+        <i class="fa-solid fa-book text-muted"></i>
+      </div>
+      @if (studentLessons().length === 0) {
+      <p class="text-center text-muted py-6">Hələ heç bir dərsə qeydiyyatdan keçməmisiniz.</p>
+      } @else {
+      <div class="table-container">
+        <table class="premium-table">
+          <thead>
+            <tr>
+              <th>Kod</th>
+              <th>Ad</th>
+              <th>Müəllim</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (lesson of studentLessons(); track lesson.id) {
+            <tr>
+              <td><span class="lesson-code-tag">{{ lesson.code }}</span></td>
+              <td><strong>{{ lesson.name }}</strong></td>
+              <td>{{ lesson.teacherFirstName }} {{ lesson.teacherLastName }}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      }
+    </div>
+
+    <!-- Exam Results -->
+    <div class="grid-card glass-card">
+      <div class="card-header mb-4 d-flex justify-between align-center">
+        <h3>İmtahan Nəticələrim</h3>
+        <i class="fa-solid fa-star text-muted"></i>
+      </div>
+      @if (studentExams().length === 0) {
+      <p class="text-center text-muted py-6">Hələ heç bir imtahan qiyməti qeydə alınmayıb.</p>
+      } @else {
+      <div class="table-container">
+        <table class="premium-table">
+          <thead>
+            <tr>
+              <th>Dərs</th>
+              <th>Tarix</th>
+              <th>Qiymət</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (exam of studentExams(); track exam.id) {
+            <tr>
+              <td>
+                <div class="d-flex flex-column">
+                  <strong>{{ exam.lessonName }}</strong>
+                  <span class="text-muted" style="font-size: 0.75rem;">{{ exam.lessonCode }}</span>
+                </div>
+              </td>
+              <td>{{ exam.examDate | date:'mediumDate' }}</td>
+              <td>
+                <span class="score-badge" [ngClass]="getScoreColorClass(exam.score)">
+                  {{ exam.score }} / 5
+                </span>
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      }
+    </div>
+  </div>
+  }
+
+  <!-- Admin / Teacher Dashboard Layout -->
+  @else {
+  <div class="welcome-banner mb-6">
+    <div class="welcome-text">
+      <h1>EduGrade Xülasəsi</h1>
+      <p>Daxil olan istifadəçi: <strong>{{ authService.currentUser()?.firstName ? (authService.currentUser()?.firstName
+          + ' ' + authService.currentUser()?.lastName) : authService.currentUser()?.username }}</strong> ({{
+        authService.currentUser()?.role }})</p>
+    </div>
+    <div class="welcome-icon">
+      <i class="fa-solid fa-shield-halved"></i>
+    </div>
+  </div>
+
+  <!-- General Metrics Cards -->
+  <div class="metrics-grid mb-6">
+    <div class="metric-card glass-card">
+      <div class="metric-icon icon-primary">
+        <i class="fa-solid fa-user-graduate"></i>
+      </div>
+      <div class="metric-info">
+        <h3>{{ totalStudents() }}</h3>
+        <p>Ümumi Tələbələr</p>
+      </div>
+    </div>
+
+    <div class="metric-card glass-card">
+      <div class="metric-icon icon-secondary">
+        <i class="fa-solid fa-book"></i>
+      </div>
+      <div class="metric-info">
+        <h3>{{ totalLessons() }}</h3>
+        <p>Ümumi Dərslər</p>
+      </div>
+    </div>
+
+    <div class="metric-card glass-card">
+      <div class="metric-icon icon-warning">
+        <i class="fa-solid fa-file-signature"></i>
+      </div>
+      <div class="metric-info">
+        <h3>{{ totalExams() }}</h3>
+        <p>Qeydə Alınmış İmtahanlar</p>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="shortcuts-card glass-card mb-6">
+    <div class="card-header mb-4">
+      <h3>Sürətli İdarəetmə Qısayolları</h3>
+    </div>
+    <div class="shortcuts-buttons">
+      @if (authService.hasPermission('Lesson.Create')) {
+      <a routerLink="/lessons" class="shortcut-btn btn-primary">
+        <i class="fa-solid fa-plus"></i> Dərsləri İdarə Et
+      </a>
+      }
+      @if (authService.hasPermission('Student.Create')) {
+      <a routerLink="/students" class="shortcut-btn btn-secondary">
+        <i class="fa-solid fa-plus"></i> Tələbələri İdarə Et
+      </a>
+      }
+      @if (authService.hasPermission('Exam.Create')) {
+      <a routerLink="/exams" class="shortcut-btn btn-warning">
+        <i class="fa-solid fa-plus"></i> İmtahan Qiymətlərini Qeyd Et
+      </a>
+      }
+      @if (authService.hasPermission('Logs.View')) {
+      <a routerLink="/logs" class="shortcut-btn btn-ghost">
+        <i class="fa-solid fa-terminal"></i> Audit Jurnalına Bax
+      </a>
+      }
+    </div>
+  </div>
+
+  <!-- Tables Grid -->
+  <div class="dashboard-grid" [class.single-column]="authService.currentUser()?.role !== 'Admin'">
+    <!-- Recent Exams -->
+    <div class="grid-card glass-card">
+      <div class="card-header mb-4 d-flex justify-between align-center">
+        <h3>Son Qeydə Alınmış İmtahanlar</h3>
+        <i class="fa-solid fa-clock-history text-muted"></i>
+      </div>
+      @if (recentExams().length === 0) {
+      <p class="text-center text-muted py-6">Hələ heç bir imtahan qeydə alınmayıb.</p>
+      } @else {
+      <div class="table-container">
+        <table class="premium-table">
+          <thead>
+            <tr>
+              <th>Tələbə</th>
+              <th>Dərs</th>
+              <th>Qiymət</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (exam of recentExams(); track exam.id) {
+            <tr>
+              <td>
+                <div class="d-flex flex-column">
+                  <strong>{{ exam.studentFirstName }} {{ exam.studentLastName }}</strong>
+                  <span class="text-muted" style="font-size: 0.75rem;">No: {{ exam.studentNumber }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="d-flex flex-column">
+                  <strong>{{ exam.lessonName }}</strong>
+                  <span class="text-muted" style="font-size: 0.75rem;">Kod: {{ exam.lessonCode }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="score-badge" [ngClass]="getScoreColorClass(exam.score)">
+                  {{ exam.score }} / 5
+                </span>
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      }
+    </div>
+
+    <!-- Recent Logs (Admin Only) -->
+    @if (authService.currentUser()?.role === 'Admin') {
+    <div class="grid-card glass-card">
+      <div class="card-header mb-4 d-flex justify-between align-center">
+        <h3>Son Sistem Audit Jurnalları</h3>
+        <i class="fa-solid fa-terminal text-muted"></i>
+      </div>
+      @if (!authService.hasPermission('Logs.View')) {
+      <p class="text-center text-muted py-6">Sistem jurnallarına yalnız Admin istifadəçiləri baxa bilər.</p>
+      } @else if (recentLogs().length === 0) {
+      <p class="text-center text-muted py-6">Hələ heç bir jurnal qeydə alınmayıb.</p>
+      } @else {
+      <div class="logs-feed">
+        @for (log of recentLogs(); track log.id) {
+        <div class="log-item">
+          <div class="log-dot"></div>
+          <div class="log-info flex-1">
+            <div class="log-meta">
+              <span class="log-user">{{ log.username || 'System' }}</span>
+              <span class="log-action">{{ log.action }}</span>
+              <span class="log-time">{{ log.timestamp | date:'shortTime' }}</span>
+            </div>
+            <div class="log-msg">{{ log.message }}</div>
+          </div>
+        </div>
+        }
+      </div>
+      }
+    </div>
+    }
+  </div>
+  }
+</div>
+}

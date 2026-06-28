@@ -1,0 +1,246 @@
+<div class="students-container animate-fade-in">
+  <!-- Controls Bar -->
+  <div class="controls-bar glass-card mb-6">
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" [(ngModel)]="searchText" (input)="onSearch()" class="form-control"
+        placeholder="Ad və ya 5 rəqəmli nömrəyə görə axtarın...">
+    </div>
+
+    <div class="filter-box">
+      <select [(ngModel)]="filterGrade" (change)="onSearch()" class="form-control">
+        <option value="">Bütün Siniflər</option>
+        @for (grade of [1,2,3,4,5,6,7,8,9,10,11,12]; track grade) {
+        <option [value]="grade">{{ grade }}. Sinif</option>
+        }
+      </select>
+    </div>
+
+    <button (click)="resetFilters()" class="btn btn-ghost">
+      <i class="fa-solid fa-rotate-left"></i> Sıfırla
+    </button>
+
+    @if (authService.hasPermission('Student.Create')) {
+    <button (click)="openCreateModal()" class="btn btn-primary ml-auto">
+      <i class="fa-solid fa-user-plus"></i> Tələbə Əlavə Et
+    </button>
+    }
+  </div>
+
+  @if (errorMessage()) {
+  <div class="alert alert-danger mb-6">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>{{ errorMessage() }}</span>
+  </div>
+  }
+
+  <!-- Students Table -->
+  @if (loading()) {
+  <div class="loading-state text-center py-6">
+    <i class="fa-solid fa-circle-notch fa-spin spinner-large"></i>
+    <p class="mt-4">Tələbələr yüklənir...</p>
+  </div>
+  } @else if (students().length === 0) {
+  <div class="glass-card text-center py-8">
+    <i class="fa-solid fa-user-graduate text-muted" style="font-size: 3rem; margin-bottom: 16px;"></i>
+    <h3>Heç Bir Tələbə Tapılmadı</h3>
+    <p class="text-muted">Axtarış meyarlarınıza uyğun heç bir tələbə qeydi tapılmadı. Filtrlərinizi dəyişdirməyə və ya
+      tələbə əlavə etməyə cəhd edin.</p>
+  </div>
+  } @else {
+  <div class="table-container mb-4">
+    <table class="premium-table">
+      <thead>
+        <tr>
+          <th (click)="onSort('number')" class="sortable">Nömrə <i class="fa-solid"
+              [ngClass]="sortBy() === 'number' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+          </th>
+          <th (click)="onSort('firstName')" class="sortable">Ad <i class="fa-solid"
+              [ngClass]="sortBy() === 'firstName' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+          </th>
+          <th (click)="onSort('lastName')" class="sortable">Soyad <i class="fa-solid"
+              [ngClass]="sortBy() === 'lastName' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+          </th>
+          <th (click)="onSort('grade')" class="sortable">Sinif <i class="fa-solid"
+              [ngClass]="sortBy() === 'grade' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+          </th>
+          <th class="text-center">Əməliyyatlar</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (student of students(); track student.id) {
+        <tr>
+          <td><span class="student-number-tag">{{ student.number }}</span></td>
+          <td><strong>{{ student.firstName }}</strong></td>
+          <td><strong>{{ student.lastName }}</strong></td>
+          <td>{{ student.grade }}. Sinif</td>
+          <td class="actions-cell">
+            <div class="d-flex justify-center gap-2">
+              <button (click)="openDetailsModal(student)" class="btn btn-ghost btn-sm btn-icon-only" title="Bax">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+              @if (authService.hasPermission('Student.Update')) {
+              <button (click)="openEditModal(student)" class="btn btn-ghost btn-sm btn-icon-only" title="Düzəlt">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </button>
+              }
+              @if (authService.hasPermission('Student.Delete')) {
+              <button (click)="deleteStudent(student.id)" class="btn btn-ghost btn-sm btn-icon-only text-danger"
+                title="Sil">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+              }
+            </div>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  @if (totalPages() > 1) {
+  <div class="pagination-container d-flex justify-between align-center">
+    <span class="text-muted">{{ totalCount() }} tələbədən {{ students().length }} göstərilir</span>
+    <div class="pagination-buttons">
+      <button [disabled]="currentPage() === 1" (click)="onPageChange(currentPage() - 1)" class="pagination-btn">
+        <i class="fa-solid fa-chevron-left"></i> Əvvəlki
+      </button>
+
+      @for (page of [].constructor(totalPages()); track $index) {
+      <button [class.active]="currentPage() === ($index + 1)" (click)="onPageChange($index + 1)" class="pagination-btn">
+        {{ $index + 1 }}
+      </button>
+      }
+
+      <button [disabled]="currentPage() === totalPages()" (click)="onPageChange(currentPage() + 1)"
+        class="pagination-btn">
+        Növbəti <i class="fa-solid fa-chevron-right"></i>
+      </button>
+    </div>
+  </div>
+  }
+  }
+
+  <!-- Create/Edit Student Modal -->
+  @if (showCreateModal()) {
+  <div class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>{{ isEditMode() ? 'Tələbəni Yenilə' : 'Yeni Tələbə Əlavə Et' }}</h3>
+        <button (click)="closeCreateModal()" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+
+        <div class="form-group">
+          <label class="form-label">Tələbə Nömrəsi (Tam olaraq 5 rəqəm)</label>
+          <input type="number" [(ngModel)]="studentNumber" name="studentNumber" class="form-control" placeholder="10001"
+            min="10000" max="99999" [disabled]="isEditMode()">
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Ad</label>
+            <input type="text" [(ngModel)]="firstName" name="firstName" class="form-control" placeholder="John"
+              maxlength="30">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Soyad</label>
+            <input type="text" [(ngModel)]="lastName" name="lastName" class="form-control" placeholder="Doe"
+              maxlength="30">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sinif Səviyyəsi (1 - 11)</label>
+          <input type="number" [(ngModel)]="studentGrade" name="studentGrade" class="form-control" placeholder="9"
+            min="1" max="11">
+        </div>
+        <div class="info-note">
+          <i class="fa-solid fa-circle-info"></i>
+          Sistem hesabı avtomatik olaraq standart "Password123!" şifrəsi ilə yaradılacaq.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeCreateModal()" class="btn btn-ghost">Ləğv Et</button>
+        <button (click)="saveStudent()" class="btn btn-primary">Tələbəni Yadda Saxla</button>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Details Modal -->
+  @if (showDetailsModal()) {
+  <div class="modal-overlay">
+    <div class="modal-content details-modal-content">
+      <div class="modal-header">
+        <h3>Tələbə Qeyd Faylı: {{ selectedStudent()?.firstName }} {{ selectedStudent()?.lastName }}</h3>
+        <button (click)="closeDetailsModal()" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="student-profile-summary mb-6">
+          <div class="profile-avatar">
+            <i class="fa-solid fa-user-graduate"></i>
+          </div>
+          <div class="profile-details">
+            <h4>{{ selectedStudent()?.firstName }} {{ selectedStudent()?.lastName }}</h4>
+            <p>Tələbə Nömrəsi: <strong>{{ selectedStudent()?.number }}</strong></p>
+            <p>Sinif Səviyyəsi: <strong>{{ selectedStudent()?.grade }}. Sinif</strong></p>
+          </div>
+        </div>
+
+        <div class="details-grid">
+          <!-- Lessons List -->
+          <div class="details-section">
+            <h4 class="section-title"><i class="fa-solid fa-book"></i> Qeydiyyatdan Keçilmiş Dərslər ({{
+              selectedStudentLessons().length }})</h4>
+            <div class="items-list-container">
+              @if (selectedStudentLessons().length === 0) {
+              <p class="text-center text-muted py-4">Heç bir dərsdə qeydiyyatdan keçməyib.</p>
+              } @else {
+              <div class="items-list">
+                @for (lesson of selectedStudentLessons(); track lesson.id) {
+                <div class="list-item d-flex justify-between">
+                  <span><strong>{{ lesson.name }}</strong></span>
+                  <span class="lesson-code-tag">{{ lesson.code }}</span>
+                </div>
+                }
+              </div>
+              }
+            </div>
+          </div>
+
+          <!-- Exams List -->
+          <div class="details-section">
+            <h4 class="section-title"><i class="fa-solid fa-file-signature"></i> İmtahan Nəticələri ({{
+              selectedStudentExams().length }})</h4>
+            <div class="items-list-container">
+              @if (detailsLoading()) {
+              <div class="text-center py-4"><i class="fa-solid fa-circle-notch fa-spin"></i> Yüklənir...</div>
+              } @else if (selectedStudentExams().length === 0) {
+              <p class="text-center text-muted py-4">Heç bir imtahan qiyməti qeyd edilməyib.</p>
+              } @else {
+              <div class="items-list">
+                @for (exam of selectedStudentExams(); track exam.id) {
+                <div class="list-item d-flex justify-between align-center">
+                  <div class="d-flex flex-column">
+                    <span><strong>{{ exam.lessonName }}</strong></span>
+                    <span class="text-muted" style="font-size: 0.72rem;">Tarix: {{ exam.examDate | date:'mediumDate'
+                      }}</span>
+                  </div>
+                  <span class="score-badge" [ngClass]="getScoreColorClass(exam.score)">
+                    {{ exam.score }} / 5
+                  </span>
+                </div>
+                }
+              </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeDetailsModal()" class="btn btn-ghost">Bağla</button>
+      </div>
+    </div>
+  </div>
+  }
+</div>

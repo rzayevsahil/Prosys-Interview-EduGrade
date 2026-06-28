@@ -1,0 +1,214 @@
+<div class="teachers-container animate-fade-in">
+  <!-- Controls Bar -->
+  <div class="controls-bar glass-card mb-6">
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" [(ngModel)]="searchText" (input)="onSearch()" class="form-control"
+        placeholder="Ad və ya e-poçta görə axtarın...">
+    </div>
+
+    <button (click)="resetFilters()" class="btn btn-ghost">
+      <i class="fa-solid fa-rotate-left"></i> Sıfırla
+    </button>
+
+    @if (authService.hasPermission('Teacher.Create')) {
+    <button (click)="openCreateModal()" class="btn btn-primary ml-auto">
+      <i class="fa-solid fa-chalkboard-user"></i> Müəllim Əlavə Et
+    </button>
+    }
+  </div>
+
+  @if (errorMessage()) {
+  <div class="alert alert-danger mb-6">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>{{ errorMessage() }}</span>
+  </div>
+  }
+
+  <!-- Teachers Table -->
+  @if (loading()) {
+  <div class="loading-state text-center py-6">
+    <i class="fa-solid fa-circle-notch fa-spin spinner-large"></i>
+    <p class="mt-4">Müəllimlər yüklənir...</p>
+  </div>
+  } @else if (teachers().length === 0) {
+  <div class="glass-card text-center py-8">
+    <i class="fa-solid fa-chalkboard-user text-muted" style="font-size: 3rem; margin-bottom: 16px;"></i>
+    <h3>Heç Bir Müəllim Tapılmadı</h3>
+    <p class="text-muted">Axtarış meyarlarınıza uyğun heç bir müəllim qeydi tapılmadı.</p>
+  </div>
+  } @else {
+  <div class="table-container mb-4">
+    <table class="premium-table">
+      <thead>
+        <tr>
+          <th (click)="onSort('firstName')" class="sortable">Ad <i class="fa-solid"
+              [ngClass]="sortBy() === 'firstName' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+          </th>
+          <th (click)="onSort('lastName')" class="sortable">Soyad <i class="fa-solid"
+              [ngClass]="sortBy() === 'lastName' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+          </th>
+          <th (click)="onSort('email')" class="sortable">E-poçt <i class="fa-solid"
+              [ngClass]="sortBy() === 'email' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+          </th>
+          <th class="text-center">Hesab</th>
+          <th class="text-center">Əməliyyatlar</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (teacher of teachers(); track teacher.id) {
+        <tr>
+          <td><strong>{{ teacher.firstName }}</strong></td>
+          <td><strong>{{ teacher.lastName }}</strong></td>
+          <td><span class="email-tag">{{ teacher.email }}</span></td>
+          <td class="text-center">
+            @if (hasAccount(teacher)) {
+            <span class="status-badge status-active"><i class="fa-solid fa-circle-check"></i> Bağlı</span>
+            } @else {
+            <span class="status-badge status-inactive"><i class="fa-solid fa-circle-xmark"></i> Əllə</span>
+            }
+          </td>
+          <td class="actions-cell">
+            <div class="d-flex justify-center gap-2">
+              <button (click)="openDetailsModal(teacher)" class="btn btn-ghost btn-sm btn-icon-only"
+                title="Müəllimin Dərslərini Göstər">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+              @if (authService.hasPermission('Teacher.Update')) {
+              <button (click)="openEditModal(teacher)" class="btn btn-ghost btn-sm btn-icon-only"
+                title="Müəllimi Yenilə">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </button>
+              }
+              @if (authService.hasPermission('Teacher.Delete')) {
+              <button (click)="deleteTeacher(teacher.id)" class="btn btn-ghost btn-sm btn-icon-only text-danger"
+                title="Müəllimi Sil">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+              }
+            </div>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  @if (totalPages() > 1) {
+  <div class="pagination-container d-flex justify-between align-center">
+    <span class="text-muted">{{ totalCount() }} müəllimdən {{ teachers().length }} göstərilir</span>
+    <div class="pagination-buttons">
+      <button [disabled]="currentPage() === 1" (click)="onPageChange(currentPage() - 1)" class="pagination-btn">
+        <i class="fa-solid fa-chevron-left"></i> Əvvəlki
+      </button>
+
+      @for (page of [].constructor(totalPages()); track $index) {
+      <button [class.active]="currentPage() === ($index + 1)" (click)="onPageChange($index + 1)" class="pagination-btn">
+        {{ $index + 1 }}
+      </button>
+      }
+
+      <button [disabled]="currentPage() === totalPages()" (click)="onPageChange(currentPage() + 1)"
+        class="pagination-btn">
+        Növbəti <i class="fa-solid fa-chevron-right"></i>
+      </button>
+    </div>
+  </div>
+  }
+  }
+
+  <!-- Create/Edit Modal -->
+  @if (showCreateModal()) {
+  <div class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>{{ isEditMode() ? 'Müəllimi Yenilə' : 'Yeni Müəllim Əlavə Et' }}</h3>
+        <button (click)="closeCreateModal()" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Ad</label>
+            <input type="text" [(ngModel)]="formFirstName" class="form-control" placeholder="John" maxlength="20">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Soyad</label>
+            <input type="text" [(ngModel)]="formLastName" class="form-control" placeholder="Doe" maxlength="20">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">E-poçt Ünvanı</label>
+          <input type="email" [(ngModel)]="formEmail" class="form-control" placeholder="teacher@school.edu"
+            maxlength="100">
+        </div>
+        <div class="info-note">
+          <i class="fa-solid fa-circle-info"></i>
+          Sistem hesabı avtomatik olaraq standart "Password123!" şifrəsi ilə yaradılacaq.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeCreateModal()" class="btn btn-ghost">Ləğv Et</button>
+        <button (click)="saveTeacher()" class="btn btn-primary">Müəllimi Yadda Saxla</button>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Details Modal -->
+  @if (showDetailsModal()) {
+  <div class="modal-overlay">
+    <div class="modal-content details-modal-content">
+      <div class="modal-header">
+        <h3>{{ selectedTeacher()?.firstName }} {{ selectedTeacher()?.lastName }} adlı müəllimin Dərsləri</h3>
+        <button (click)="closeDetailsModal()" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="teacher-profile-summary mb-6">
+          <div class="profile-avatar teacher-avatar">
+            <i class="fa-solid fa-chalkboard-user"></i>
+          </div>
+          <div class="profile-details">
+            <h4>{{ selectedTeacher()?.firstName }} {{ selectedTeacher()?.lastName }}</h4>
+            <p><i class="fa-solid fa-envelope"></i> {{ selectedTeacher()?.email }}</p>
+            <p>
+              @if (selectedTeacher() && hasAccount(selectedTeacher()!)) {
+              <span class="status-badge status-active"><i class="fa-solid fa-link"></i> Sistem hesabı var</span>
+              } @else {
+              <span class="status-badge status-inactive"><i class="fa-solid fa-link-slash"></i> Sistem hesabı
+                yoxdur</span>
+              }
+            </p>
+          </div>
+        </div>
+
+        <h4 class="section-title"><i class="fa-solid fa-book"></i> Təyin Edilmiş Dərslər ({{
+          selectedTeacherLessons().length }})</h4>
+        <div class="items-list-container">
+          @if (detailsLoading()) {
+          <div class="text-center py-4"><i class="fa-solid fa-circle-notch fa-spin"></i> Yüklənir...</div>
+          } @else if (selectedTeacherLessons().length === 0) {
+          <p class="text-center text-muted py-4">Bu müəllimə hələ heç bir dərs təyin edilməyib.</p>
+          } @else {
+          <div class="items-list">
+            @for (lesson of selectedTeacherLessons(); track lesson.id) {
+            <div class="list-item d-flex justify-between align-center">
+              <div>
+                <strong>{{ lesson.name }}</strong>
+                <span class="text-muted" style="margin-left: 8px; font-size: 0.75rem;">{{ lesson.grade }}. Sinif</span>
+              </div>
+              <span class="lesson-code-tag">{{ lesson.code }}</span>
+            </div>
+            }
+          </div>
+          }
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeDetailsModal()" class="btn btn-ghost">Bağla</button>
+      </div>
+    </div>
+  </div>
+  }
+</div>
