@@ -1,3 +1,4 @@
+using EduGrade.Application.Common.Results;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using EduGrade.Application.DTOs.Common;
@@ -9,14 +10,15 @@ namespace EduGrade.Application.Interfaces
 {
     public interface IStudentService
     {
-        Task<PagedResponse<StudentDto>> GetStudentsAsync(StudentQueryParameters query);
-        Task<StudentDto?> GetByIdAsync(int id);
-        Task<StudentDto?> GetByAppUserIdAsync(int appUserId);
-        Task<StudentDto?> GetByNumberAsync(int number);
-        Task<StudentDto> CreateAsync(StudentCreateDto dto);
-        Task<StudentDto?> UpdateAsync(int id, StudentCreateDto dto);
-        Task<bool> DeleteAsync(int id);
-        Task<List<ExamDto>> GetStudentExamsAsync(int studentId);
-        Task<List<LessonDto>> GetStudentLessonsAsync(int studentId);
+        Task<IDataResult<PagedResponse<StudentDto>>> GetStudentsAsync(StudentQueryParameters query);
+        Task<IDataResult<StudentDto>> GetByIdAsync(int id);
+        Task<IDataResult<StudentDto>> GetByAppUserIdAsync(int appUserId);
+        Task<IDataResult<StudentDto>> GetByNumberAsync(int number);
+        Task<IDataResult<StudentDto>> CreateAsync(StudentCreateDto dto);
+        Task<IDataResult<StudentDto>> UpdateAsync(int id, StudentCreateDto dto);
+        Task<IResult> DeleteAsync(int id);
+        Task<IDataResult<List<ExamResultDto>>> GetStudentExamsAsync(int studentId);
+        Task<IDataResult<List<LessonDto>>> GetStudentLessonsAsync(int studentId);
     }
 }
+

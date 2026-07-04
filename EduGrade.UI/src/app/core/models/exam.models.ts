@@ -1,14 +1,29 @@
-export interface Exam {
+﻿export interface ExamSession {
   id: number;
   lessonId: number;
   lessonCode: string;
   lessonName: string;
+  examDate: string;
+  title?: string;
+  teacherName?: string;
+  totalStudents: number;
+  gradedStudents: number;
+  averageScore?: number;
+  studentScore?: number;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface ExamResult {
+  id: number;
+  examSessionId: number;
   studentId: number;
   studentNumber: number;
   studentFirstName: string;
   studentLastName: string;
+  lessonCode: string;
+  lessonName: string;
   examDate: string;
-  score: number;
-  createdAt: string;
-  updatedAt?: string;
+  sessionTitle?: string;
+  score?: number;
 }

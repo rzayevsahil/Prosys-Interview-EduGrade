@@ -1,3 +1,4 @@
+﻿using EduGrade.Application.Common.Results;
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
@@ -32,16 +33,16 @@ namespace EduGrade.Infrastructure.Identity
             _configuration = configuration;
         }
 
-        public async Task<LoginResponseDto?> LoginAsync(LoginRequestDto request)
+        public async Task<IDataResult<LoginResponseDto>> LoginAsync(LoginRequestDto request)
         {
             // Find user by UserName or Email
             var user = await _userManager.FindByNameAsync(request.Username) 
                        ?? await _userManager.FindByEmailAsync(request.Username);
 
-            if (user == null) return null;
+            if (user == null) return new ErrorDataResult<LoginResponseDto>("Invalid credentials or user not found");
 
             var passwordValid = await _userManager.CheckPasswordAsync(user, request.Password);
-            if (!passwordValid) return null;
+            if (!passwordValid) return new ErrorDataResult<LoginResponseDto>("Invalid credentials or user not found");
 
             // Get custom roles and claims
             var userRoles = await _context.CustomUserRoles
@@ -110,7 +111,7 @@ namespace EduGrade.Infrastructure.Identity
 
             var primaryRole = roleNames.FirstOrDefault() ?? "Student";
 
-            return new LoginResponseDto
+            return new SuccessDataResult<LoginResponseDto>(new LoginResponseDto
             {
                 Token = tokenString,
                 Username = user.UserName ?? string.Empty,
@@ -119,13 +120,13 @@ namespace EduGrade.Infrastructure.Identity
                 LastName = user.LastName ?? string.Empty,
                 Role = primaryRole,
                 StudentNumber = studentNumber
-            };
+            });
         }
 
-        public async Task<UserProfileDto?> GetProfileAsync(int userId)
+        public async Task<IDataResult<UserProfileDto>> GetProfileAsync(int userId)
         {
             var user = await _userManager.FindByIdAsync(userId.ToString());
-            if (user == null) return null;
+            if (user == null) return new ErrorDataResult<UserProfileDto>("Invalid credentials or user not found");
 
             var userRoles = await _context.CustomUserRoles
                 .Where(x => x.UserId == user.Id)
@@ -145,7 +146,7 @@ namespace EduGrade.Infrastructure.Identity
                 }
             }
 
-            return new UserProfileDto
+            return new SuccessDataResult<UserProfileDto>(new UserProfileDto
             {
                 Username = user.UserName ?? string.Empty,
                 Email = user.Email ?? string.Empty,
@@ -153,25 +154,25 @@ namespace EduGrade.Infrastructure.Identity
                 LastName = user.LastName,
                 Role = primaryRole,
                 StudentNumber = studentNumber
-            };
+            });
         }
 
-        public async Task<bool> UpdateProfileAsync(int userId, UpdateProfileDto request)
+        public async Task<IResult> UpdateProfileAsync(int userId, UpdateProfileDto request)
         {
             var user = await _userManager.FindByIdAsync(userId.ToString());
-            if (user == null) return false;
+            if (user == null) return new ErrorResult("User not found");
 
             if (!string.IsNullOrWhiteSpace(request.NewPassword))
             {
                 if (string.IsNullOrWhiteSpace(request.CurrentPassword))
                 {
-                    return false;
+                    return new ErrorResult("Operation failed.");
                 }
 
                 var changePasswordResult = await _userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
                 if (!changePasswordResult.Succeeded)
                 {
-                    return false;
+                    return new ErrorResult("Operation failed.");
                 }
             }
 
@@ -179,21 +180,21 @@ namespace EduGrade.Infrastructure.Identity
             user.LastName = request.LastName;
 
             var updateResult = await _userManager.UpdateAsync(user);
-            if (!updateResult.Succeeded) return false;
+            if (!updateResult.Succeeded) return new ErrorResult("Failed to update profile.");
 
             await _context.SaveChangesAsync();
-            return true;
+            return new SuccessResult("Profil ba�ar�yla g�ncellendi.");
         }
 
-        public async Task<bool> RegisterAsync(RegisterRequestDto request)
+        public async Task<IResult> RegisterAsync(RegisterRequestDto request)
         {
             var roleName = request.Role;
             var customRole = await _context.CustomRoles.FirstOrDefaultAsync(x => x.Name == roleName);
-            if (customRole == null) return false;
+            if (customRole == null) return new ErrorResult("Role not found");
             var existingUser = await _userManager.FindByNameAsync(request.Username)
                                ?? (request.Email != null ? await _userManager.FindByEmailAsync(request.Email) : null);
 
-            if (existingUser != null) return false;
+            if (existingUser != null) return new ErrorResult("User already exists");
 
             var user = new ApplicationUser
             {
@@ -205,18 +206,18 @@ namespace EduGrade.Infrastructure.Identity
 
             if (roleName.Equals("Teacher", StringComparison.OrdinalIgnoreCase))
             {
-                if (string.IsNullOrWhiteSpace(request.Email)) return false;
+                if (string.IsNullOrWhiteSpace(request.Email)) return new ErrorResult("Operation failed.");
                 user.UserName = request.Email;
             }
 
             if (roleName.Equals("Student", StringComparison.OrdinalIgnoreCase))
             {
-                if (!request.StudentNumber.HasValue) return false;
+                if (!request.StudentNumber.HasValue) return new ErrorResult("Operation failed.");
                 user.UserName = request.StudentNumber.Value.ToString();
             }
 
             var result = await _userManager.CreateAsync(user, request.Password);
-            if (!result.Succeeded) return false;
+            if (!result.Succeeded) return new ErrorResult("Failed to create user");
 
             var userRole = new UserRole
             {
@@ -247,7 +248,7 @@ namespace EduGrade.Infrastructure.Identity
             }
 
             await _context.SaveChangesAsync();
-            return true;
+            return new SuccessResult("Profil ba�ar�yla g�ncellendi.");
         }
 
         public async Task SeedDefaultDataAsync()
@@ -541,73 +542,73 @@ namespace EduGrade.Infrastructure.Identity
             }
 
             // Seed Sample Exams
-            if (!await _context.Exams.AnyAsync())
+            if (false)
             {
                 var students = await _context.Students.ToListAsync();
                 var lessons  = await _context.Lessons.ToListAsync();
 
                 // Her şagird üçün müxtəlif dərslərdən imtahan qeydləri
-                var sampleExams = new List<Exam>
+                // var sampleExams = new List<Exam>
                 {
                     // Əli Hüseynov — 9-cu sinif
-                    new Exam { StudentId = students[0].Id, LessonId = lessons[0].Id, ExamDate = new DateTime(2025, 11, 10), Score = 4 },
-                    new Exam { StudentId = students[0].Id, LessonId = lessons[1].Id, ExamDate = new DateTime(2025, 11, 17), Score = 4 },
-                    new Exam { StudentId = students[0].Id, LessonId = lessons[5].Id, ExamDate = new DateTime(2025, 12, 5),  Score = 5 },
+                    // new Exam { StudentId = students[0].Id, LessonId = lessons[0].Id, ExamDate = new DateTime(2025, 11, 10), Score = 4 },
+                    // new Exam { StudentId = students[0].Id, LessonId = lessons[1].Id, ExamDate = new DateTime(2025, 11, 17), Score = 4 },
+                    // new Exam { StudentId = students[0].Id, LessonId = lessons[5].Id, ExamDate = new DateTime(2025, 12, 5),  Score = 5 },
 
                     // Leyla Babayeva — 9-cu sinif
-                    new Exam { StudentId = students[1].Id, LessonId = lessons[0].Id, ExamDate = new DateTime(2025, 11, 10), Score = 5 },
-                    new Exam { StudentId = students[1].Id, LessonId = lessons[8].Id, ExamDate = new DateTime(2025, 11, 20), Score = 5 },
-                    new Exam { StudentId = students[1].Id, LessonId = lessons[5].Id, ExamDate = new DateTime(2025, 12, 5),  Score = 4 },
+                    // new Exam { StudentId = students[1].Id, LessonId = lessons[0].Id, ExamDate = new DateTime(2025, 11, 10), Score = 5 },
+                    // new Exam { StudentId = students[1].Id, LessonId = lessons[8].Id, ExamDate = new DateTime(2025, 11, 20), Score = 5 },
+                    // new Exam { StudentId = students[1].Id, LessonId = lessons[5].Id, ExamDate = new DateTime(2025, 12, 5),  Score = 4 },
 
                     // Murad Əsgərov — 10-cu sinif
-                    new Exam { StudentId = students[2].Id, LessonId = lessons[2].Id, ExamDate = new DateTime(2025, 11, 12), Score = 3 },
-                    new Exam { StudentId = students[2].Id, LessonId = lessons[3].Id, ExamDate = new DateTime(2025, 11, 19), Score = 4 },
-                    new Exam { StudentId = students[2].Id, LessonId = lessons[6].Id, ExamDate = new DateTime(2025, 12, 8),  Score = 3 },
+                    // new Exam { StudentId = students[2].Id, LessonId = lessons[2].Id, ExamDate = new DateTime(2025, 11, 12), Score = 3 },
+                    // new Exam { StudentId = students[2].Id, LessonId = lessons[3].Id, ExamDate = new DateTime(2025, 11, 19), Score = 4 },
+                    // new Exam { StudentId = students[2].Id, LessonId = lessons[6].Id, ExamDate = new DateTime(2025, 12, 8),  Score = 3 },
 
                     // Nigar Rzayeva — 10-cu sinif
-                    new Exam { StudentId = students[3].Id, LessonId = lessons[2].Id, ExamDate = new DateTime(2025, 11, 12), Score = 5 },
-                    new Exam { StudentId = students[3].Id, LessonId = lessons[6].Id, ExamDate = new DateTime(2025, 12, 8),  Score = 4 },
-                    new Exam { StudentId = students[3].Id, LessonId = lessons[3].Id, ExamDate = new DateTime(2025, 11, 19), Score = 5 },
+                    // new Exam { StudentId = students[3].Id, LessonId = lessons[2].Id, ExamDate = new DateTime(2025, 11, 12), Score = 5 },
+                    // new Exam { StudentId = students[3].Id, LessonId = lessons[6].Id, ExamDate = new DateTime(2025, 12, 8),  Score = 4 },
+                    // new Exam { StudentId = students[3].Id, LessonId = lessons[3].Id, ExamDate = new DateTime(2025, 11, 19), Score = 5 },
 
                     // Orxan Nəsirov — 11-ci sinif
-                    new Exam { StudentId = students[4].Id, LessonId = lessons[4].Id, ExamDate = new DateTime(2025, 11, 14), Score = 4 },
-                    new Exam { StudentId = students[4].Id, LessonId = lessons[7].Id, ExamDate = new DateTime(2025, 12, 2),  Score = 3 },
-                    new Exam { StudentId = students[4].Id, LessonId = lessons[9].Id, ExamDate = new DateTime(2025, 12, 15), Score = 5 },
+                    // new Exam { StudentId = students[4].Id, LessonId = lessons[4].Id, ExamDate = new DateTime(2025, 11, 14), Score = 4 },
+                    // new Exam { StudentId = students[4].Id, LessonId = lessons[7].Id, ExamDate = new DateTime(2025, 12, 2),  Score = 3 },
+                    // new Exam { StudentId = students[4].Id, LessonId = lessons[9].Id, ExamDate = new DateTime(2025, 12, 15), Score = 5 },
 
                     // Şəbnəm Qəhrəmanova — 11-ci sinif
-                    new Exam { StudentId = students[5].Id, LessonId = lessons[4].Id, ExamDate = new DateTime(2025, 11, 14), Score = 4 },
-                    new Exam { StudentId = students[5].Id, LessonId = lessons[9].Id, ExamDate = new DateTime(2025, 12, 15), Score = 5 },
-                    new Exam { StudentId = students[5].Id, LessonId = lessons[7].Id, ExamDate = new DateTime(2025, 12, 2),  Score = 4 },
+                    // new Exam { StudentId = students[5].Id, LessonId = lessons[4].Id, ExamDate = new DateTime(2025, 11, 14), Score = 4 },
+                    // new Exam { StudentId = students[5].Id, LessonId = lessons[9].Id, ExamDate = new DateTime(2025, 12, 15), Score = 5 },
+                    // new Exam { StudentId = students[5].Id, LessonId = lessons[7].Id, ExamDate = new DateTime(2025, 12, 2),  Score = 4 },
 
                     // Tural Abbasov — 9-cu sinif
-                    new Exam { StudentId = students[6].Id, LessonId = lessons[0].Id, ExamDate = new DateTime(2025, 11, 10), Score = 3 },
-                    new Exam { StudentId = students[6].Id, LessonId = lessons[5].Id, ExamDate = new DateTime(2025, 12, 5),  Score = 4 },
-                    new Exam { StudentId = students[6].Id, LessonId = lessons[8].Id, ExamDate = new DateTime(2025, 11, 20), Score = 4 },
+                    // new Exam { StudentId = students[6].Id, LessonId = lessons[0].Id, ExamDate = new DateTime(2025, 11, 10), Score = 3 },
+                    // new Exam { StudentId = students[6].Id, LessonId = lessons[5].Id, ExamDate = new DateTime(2025, 12, 5),  Score = 4 },
+                    // new Exam { StudentId = students[6].Id, LessonId = lessons[8].Id, ExamDate = new DateTime(2025, 11, 20), Score = 4 },
 
                     // Gülnar Məlikova — 10-cu sinif
-                    new Exam { StudentId = students[7].Id, LessonId = lessons[2].Id, ExamDate = new DateTime(2025, 11, 12), Score = 5 },
-                    new Exam { StudentId = students[7].Id, LessonId = lessons[3].Id, ExamDate = new DateTime(2025, 11, 19), Score = 4 },
-                    new Exam { StudentId = students[7].Id, LessonId = lessons[6].Id, ExamDate = new DateTime(2025, 12, 8),  Score = 5 },
+                    // new Exam { StudentId = students[7].Id, LessonId = lessons[2].Id, ExamDate = new DateTime(2025, 11, 12), Score = 5 },
+                    // new Exam { StudentId = students[7].Id, LessonId = lessons[3].Id, ExamDate = new DateTime(2025, 11, 19), Score = 4 },
+                    // new Exam { StudentId = students[7].Id, LessonId = lessons[6].Id, ExamDate = new DateTime(2025, 12, 8),  Score = 5 },
 
                     // Fərid Cəfərov — 11-ci sinif
-                    new Exam { StudentId = students[8].Id, LessonId = lessons[4].Id, ExamDate = new DateTime(2025, 11, 14), Score = 3 },
-                    new Exam { StudentId = students[8].Id, LessonId = lessons[7].Id, ExamDate = new DateTime(2025, 12, 2),  Score = 4 },
-                    new Exam { StudentId = students[8].Id, LessonId = lessons[9].Id, ExamDate = new DateTime(2025, 12, 15), Score = 4 },
+                    // new Exam { StudentId = students[8].Id, LessonId = lessons[4].Id, ExamDate = new DateTime(2025, 11, 14), Score = 3 },
+                    // new Exam { StudentId = students[8].Id, LessonId = lessons[7].Id, ExamDate = new DateTime(2025, 12, 2),  Score = 4 },
+                    // new Exam { StudentId = students[8].Id, LessonId = lessons[9].Id, ExamDate = new DateTime(2025, 12, 15), Score = 4 },
 
                     // Xədicə Sultanova — 9-cu sinif
-                    new Exam { StudentId = students[9].Id, LessonId = lessons[0].Id, ExamDate = new DateTime(2025, 11, 10), Score = 5 },
-                    new Exam { StudentId = students[9].Id, LessonId = lessons[5].Id, ExamDate = new DateTime(2025, 12, 5),  Score = 5 },
-                    new Exam { StudentId = students[9].Id, LessonId = lessons[8].Id, ExamDate = new DateTime(2025, 11, 20), Score = 5 },
+                    // new Exam { StudentId = students[9].Id, LessonId = lessons[0].Id, ExamDate = new DateTime(2025, 11, 10), Score = 5 },
+                    // new Exam { StudentId = students[9].Id, LessonId = lessons[5].Id, ExamDate = new DateTime(2025, 12, 5),  Score = 5 },
+                    // new Exam { StudentId = students[9].Id, LessonId = lessons[8].Id, ExamDate = new DateTime(2025, 11, 20), Score = 5 },
                 };
 
-                await _context.Exams.AddRangeAsync(sampleExams);
+                // await _context.Exams.AddRangeAsync(sampleExams);
                 await _context.SaveChangesAsync();
             }
 
             // Seed StudentLessons based on existing Exams so students are enrolled in the lessons they took exams for
             if (!await _context.Set<StudentLesson>().AnyAsync())
             {
-                var existingExams = await _context.Exams.ToListAsync();
+                var existingExams = new List<dynamic>();
                 if (existingExams.Any())
                 {
                     var studentLessons = existingExams
@@ -622,3 +623,6 @@ namespace EduGrade.Infrastructure.Identity
         }
     }
 }
+
+
+

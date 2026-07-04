@@ -141,8 +141,8 @@ export class Teachers implements OnInit {
 
     if (this.isEditMode() && this.teacherId()) {
       this.teacherService.update(this.teacherId()!, payload).subscribe({
-        next: () => {
-          this.toastr.success('Müəllim uğurla yeniləndi.', 'Uğurlu');
+        next: (res) => {
+          this.toastr.success(res.message, 'Uğurlu');
           this.showCreateModal.set(false);
           this.loadTeachers();
         },
@@ -159,8 +159,8 @@ export class Teachers implements OnInit {
       });
     } else {
       this.teacherService.create(payload).subscribe({
-        next: () => {
-          this.toastr.success('Müəllim uğurla yaradıldı.', 'Uğurlu');
+        next: (res) => {
+          this.toastr.success(res.message, 'Uğurlu');
           this.showCreateModal.set(false);
           this.loadTeachers();
         },
@@ -181,8 +181,8 @@ export class Teachers implements OnInit {
   deleteTeacher(id: number): void {
     if (confirm('Bu müəllimi silmək istədiyinizə əminsiniz? Bu, qeydi proqramsal olaraq (soft delete) siləcək.')) {
       this.teacherService.delete(id).subscribe({
-        next: () => {
-          this.toastr.success('Müəllim uğurla silindi.', 'Uğurlu');
+        next: (res) => {
+          this.toastr.success(res.message, 'Uğurlu');
           this.loadTeachers();
         },
         error: (err) => this.toastr.error(err.error?.message || 'Müəllimi silmək mümkün olmadı.', 'Xəta')

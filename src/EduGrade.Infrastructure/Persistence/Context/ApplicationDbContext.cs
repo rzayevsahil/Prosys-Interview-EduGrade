@@ -20,7 +20,8 @@ namespace EduGrade.Infrastructure.Persistence.Context
         public DbSet<Lesson> Lessons { get; set; } = null!;
         public DbSet<Teacher> Teachers { get; set; } = null!;
         public DbSet<Student> Students { get; set; } = null!;
-        public DbSet<Exam> Exams { get; set; } = null!;
+        public DbSet<ExamSession> ExamSessions { get; set; } = null!;
+        public DbSet<ExamResult> ExamResults { get; set; } = null!;
         public DbSet<Role> CustomRoles { get; set; } = null!;
         public DbSet<Claim> CustomClaims { get; set; } = null!;
         public DbSet<RoleClaim> CustomRoleClaims { get; set; } = null!;

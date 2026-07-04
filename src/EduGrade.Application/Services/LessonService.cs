@@ -1,3 +1,4 @@
+﻿using EduGrade.Application.Common.Results;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -24,7 +25,7 @@ namespace EduGrade.Application.Services
             _mapper = mapper;
         }
 
-        public async Task<PagedResponse<LessonDto>> GetLessonsAsync(LessonQueryParameters query)
+        public async Task<IDataResult<PagedResponse<LessonDto>>> GetLessonsAsync(LessonQueryParameters query)
         {
             var lessonsQuery = _unitOfWork.Repository<Lesson>().Query();
 
@@ -69,54 +70,54 @@ namespace EduGrade.Application.Services
                     x.Teacher != null && x.Teacher.ApplicationUserId == query.ForTeacherAppUserId.Value);
             }
 
-            return await lessonsQuery.ToPagedResponseAsync<Lesson, LessonDto>(query, _mapper);
+            return new SuccessDataResult<PagedResponse<LessonDto>>(await lessonsQuery.ToPagedResponseAsync<Lesson, LessonDto>(query, _mapper));
         }
 
-        public async Task<LessonDto?> GetByIdAsync(int id)
+        public async Task<IDataResult<LessonDto>> GetByIdAsync(int id)
         {
             var lesson = await _unitOfWork.Repository<Lesson>().GetByIdAsync(id);
-            return lesson == null ? null : _mapper.Map<LessonDto>(lesson);
+            return lesson == null ? new ErrorDataResult<LessonDto>("Lesson not found") : new SuccessDataResult<LessonDto>(_mapper.Map<LessonDto>(lesson));
         }
 
-        public async Task<LessonDto> CreateAsync(LessonCreateDto dto)
+        public async Task<IDataResult<LessonDto>> CreateAsync(LessonCreateDto dto)
         {
             var lesson = _mapper.Map<Lesson>(dto);
             await _unitOfWork.Repository<Lesson>().AddAsync(lesson);
             await _unitOfWork.SaveChangesAsync();
-            return _mapper.Map<LessonDto>(lesson);
+            return new SuccessDataResult<LessonDto>(_mapper.Map<LessonDto>(lesson), "D?rs u�urla yarad�ld�.");
         }
 
-        public async Task<LessonDto?> UpdateAsync(int id, LessonCreateDto dto)
+        public async Task<IDataResult<LessonDto>> UpdateAsync(int id, LessonCreateDto dto)
         {
             var lesson = await _unitOfWork.Repository<Lesson>().GetByIdAsync(id);
-            if (lesson == null) return null;
+            if (lesson == null) return new ErrorDataResult<LessonDto>("Lesson not found");
 
             _mapper.Map(dto, lesson);
             _unitOfWork.Repository<Lesson>().Update(lesson);
             await _unitOfWork.SaveChangesAsync();
-            return _mapper.Map<LessonDto>(lesson);
+            return new SuccessDataResult<LessonDto>(_mapper.Map<LessonDto>(lesson), "D?rs u�urla yarad�ld�.");
         }
 
-        public async Task<bool> DeleteAsync(int id)
+        public async Task<IResult> DeleteAsync(int id)
         {
             var lesson = await _unitOfWork.Repository<Lesson>().GetByIdAsync(id);
-            if (lesson == null) return false;
+            if (lesson == null) return new ErrorResult("Lesson not found");
 
             _unitOfWork.Repository<Lesson>().Delete(lesson);
             await _unitOfWork.SaveChangesAsync();
-            return true;
+            return new SuccessResult("D?rs u�urla silindi.");
         }
 
-        public async Task<bool> RegisterStudentAsync(int lessonId, int studentId)
+        public async Task<IResult> RegisterStudentAsync(int lessonId, int studentId)
         {
             var lessonExists = await _unitOfWork.Repository<Lesson>().Query().AnyAsync(x => x.Id == lessonId);
             var studentExists = await _unitOfWork.Repository<Student>().Query().AnyAsync(x => x.Id == studentId);
-            if (!lessonExists || !studentExists) return false;
+            if (!lessonExists || !studentExists) return new ErrorResult("D?rs v? ya T?l?b? tap�lmad� v? ya art�q qeydiyyatdan ke�ib.");
 
             var isAlreadyRegistered = await _unitOfWork.Repository<StudentLesson>().Query()
                 .AnyAsync(x => x.LessonId == lessonId && x.StudentId == studentId);
             
-            if (isAlreadyRegistered) return true;
+            if (isAlreadyRegistered) return new SuccessResult("D?rs u�urla silindi.");
 
             var registration = new StudentLesson
             {
@@ -126,22 +127,22 @@ namespace EduGrade.Application.Services
 
             await _unitOfWork.Repository<StudentLesson>().AddAsync(registration);
             await _unitOfWork.SaveChangesAsync();
-            return true;
+            return new SuccessResult("D?rs u�urla silindi.");
         }
 
-        public async Task<bool> UnregisterStudentAsync(int lessonId, int studentId)
+        public async Task<IResult> UnregisterStudentAsync(int lessonId, int studentId)
         {
             var registration = await _unitOfWork.Repository<StudentLesson>().Query()
                 .FirstOrDefaultAsync(x => x.LessonId == lessonId && x.StudentId == studentId);
 
-            if (registration == null) return false;
+            if (registration == null) return new ErrorResult("D?rs v? ya T?l?b? tap�lmad� v? ya art�q qeydiyyatdan ke�ib.");
 
             _unitOfWork.Repository<StudentLesson>().Delete(registration);
             await _unitOfWork.SaveChangesAsync();
-            return true;
+            return new SuccessResult("D?rs u�urla silindi.");
         }
 
-        public async Task<List<StudentDto>> GetRegisteredStudentsAsync(int lessonId)
+        public async Task<IDataResult<List<StudentDto>>> GetRegisteredStudentsAsync(int lessonId)
         {
             var students = await _unitOfWork.Repository<StudentLesson>().Query()
                 .Where(x => x.LessonId == lessonId)
@@ -150,17 +151,18 @@ namespace EduGrade.Application.Services
                 .Select(x => x.Student)
                 .ToListAsync();
 
-            return _mapper.Map<List<StudentDto>>(students);
+            return new SuccessDataResult<List<StudentDto>>(_mapper.Map<List<StudentDto>>(students));
         }
 
-        public async Task<List<LessonDto>> GetLessonsByTeacherAsync(string firstName, string lastName)
+        public async Task<IDataResult<List<LessonDto>>> GetLessonsByTeacherAsync(string firstName, string lastName)
         {
             var lessons = await _unitOfWork.Repository<Lesson>().Query()
                 .Where(x => x.TeacherFirstName.Equals(firstName, StringComparison.OrdinalIgnoreCase) && 
                             x.TeacherLastName.Equals(lastName, StringComparison.OrdinalIgnoreCase))
                 .ToListAsync();
 
-            return _mapper.Map<List<LessonDto>>(lessons);
+            return new SuccessDataResult<List<LessonDto>>(_mapper.Map<List<LessonDto>>(lessons));
         }
     }
 }
+

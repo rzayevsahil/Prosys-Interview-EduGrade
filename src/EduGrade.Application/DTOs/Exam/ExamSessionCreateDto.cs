@@ -2,11 +2,10 @@ using System;
 
 namespace EduGrade.Application.DTOs.Exam
 {
-    public class ExamCreateDto
+    public class ExamSessionCreateDto
     {
         public int LessonId { get; set; }
-        public int StudentId { get; set; }
         public DateTime ExamDate { get; set; }
-        public byte Score { get; set; }
+        public string? Title { get; set; }
     }
 }

@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Student } from '../models/student.models';
 import { Lesson } from '../models/lesson.models';
-import { Exam } from '../models/exam.models';
+import { ExamResult } from '../models/exam.models';
 import { PagedResponse, QueryParams } from '../models/common.models';
 import { environment } from '../../../environments/environment';
 
@@ -33,20 +33,20 @@ export class StudentService {
     return this.http.get<Student>(`${this.apiUrl}/${id}`);
   }
 
-  create(student: Omit<Student, 'id' | 'createdAt'>): Observable<Student> {
-    return this.http.post<Student>(this.apiUrl, student);
+  create(student: Partial<Student>): Observable<{ message: string, data: Student }> {
+    return this.http.post<{ message: string, data: Student }>(this.apiUrl, student);
   }
 
-  update(id: number, student: Omit<Student, 'id' | 'createdAt'>): Observable<Student> {
-    return this.http.put<Student>(`${this.apiUrl}/${id}`, student);
+  update(id: number, student: Partial<Student>): Observable<{ message: string, data: Student }> {
+    return this.http.put<{ message: string, data: Student }>(`${this.apiUrl}/${id}`, student);
   }
 
-  delete(id: number): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/${id}`);
+  delete(id: number): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.apiUrl}/${id}`);
   }
 
-  getStudentExams(studentId: number): Observable<Exam[]> {
-    return this.http.get<Exam[]>(`${this.apiUrl}/${studentId}/exams`);
+  getStudentExams(studentId: number): Observable<ExamResult[]> {
+    return this.http.get<ExamResult[]>(`${this.apiUrl}/${studentId}/exams`);
   }
 
   getStudentLessons(studentId: number): Observable<Lesson[]> {

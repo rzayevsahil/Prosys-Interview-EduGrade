@@ -112,10 +112,10 @@
                   <span class="text-muted" style="font-size: 0.75rem;">{{ exam.lessonCode }}</span>
                 </div>
               </td>
-              <td>{{ exam.examDate | date:'mediumDate' }}</td>
+              <td>{{ exam.examDate | date:'d MMMM y' }}</td>
               <td>
-                <span class="score-badge" [ngClass]="getScoreColorClass(exam.score)">
-                  {{ exam.score }} / 5
+                <span class="score-badge" [ngClass]="getScoreColorClass(exam.score || 0)">
+                  {{ exam.score !== null && exam.score !== undefined ? exam.score + ' / 5' : 'Q.Y.' }}
                 </span>
               </td>
             </tr>
@@ -219,9 +219,9 @@
         <table class="premium-table">
           <thead>
             <tr>
-              <th>Tələbə</th>
               <th>Dərs</th>
-              <th>Qiymət</th>
+              <th>Tarix</th>
+              <th>İştirak Sayısı</th>
             </tr>
           </thead>
           <tbody>
@@ -229,19 +229,20 @@
             <tr>
               <td>
                 <div class="d-flex flex-column">
-                  <strong>{{ exam.studentFirstName }} {{ exam.studentLastName }}</strong>
-                  <span class="text-muted" style="font-size: 0.75rem;">No: {{ exam.studentNumber }}</span>
-                </div>
-              </td>
-              <td>
-                <div class="d-flex flex-column">
                   <strong>{{ exam.lessonName }}</strong>
                   <span class="text-muted" style="font-size: 0.75rem;">Kod: {{ exam.lessonCode }}</span>
                 </div>
               </td>
               <td>
-                <span class="score-badge" [ngClass]="getScoreColorClass(exam.score)">
-                  {{ exam.score }} / 5
+                <div class="d-flex flex-column">
+                  <strong>{{ exam.examDate | date:'d MMMM y' }}</strong>
+                  <span class="text-muted" style="font-size: 0.75rem;">{{ exam.title || 'İmtahan' }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="badge" [class.badge-success]="exam.gradedStudents === exam.totalStudents"
+                  [class.badge-warning]="exam.gradedStudents < exam.totalStudents">
+                  {{ exam.gradedStudents }}/{{ exam.totalStudents }}
                 </span>
               </td>
             </tr>

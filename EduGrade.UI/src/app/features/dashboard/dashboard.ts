@@ -10,7 +10,7 @@ import { ExamService } from '../../core/services/exam.service';
 import { LogService } from '../../core/services/log.service';
 import { Lesson } from '../../core/models/lesson.models';
 import { Student } from '../../core/models/student.models';
-import { Exam } from '../../core/models/exam.models';
+import { ExamSession, ExamResult } from '../../core/models/exam.models';
 import { SystemLog } from '../../core/models/log.models';
 
 @Component({
@@ -36,10 +36,10 @@ export class Dashboard implements OnInit {
   // Student specific data
   studentProfile = signal<Student | null>(null);
   studentLessons = signal<Lesson[]>([]);
-  studentExams = signal<Exam[]>([]);
+  studentExams = signal<ExamResult[]>([]);
 
   // Table lists
-  recentExams = signal<Exam[]>([]);
+  recentExams = signal<ExamSession[]>([]);
   recentLogs = signal<SystemLog[]>([]);
 
   loading = signal(true);
@@ -69,8 +69,13 @@ export class Dashboard implements OnInit {
             this.studentExams.set(data.exams);
 
             if (data.exams.length > 0) {
-              const total = data.exams.reduce((sum, exam) => sum + exam.score, 0);
-              this.averageScore.set(parseFloat((total / data.exams.length).toFixed(2)));
+              const gradedExams = data.exams.filter(e => e.score !== undefined && e.score !== null);
+              if (gradedExams.length > 0) {
+                const total = gradedExams.reduce((sum, exam) => sum + (exam.score || 0), 0);
+                this.averageScore.set(parseFloat((total / gradedExams.length).toFixed(2)));
+              } else {
+                this.averageScore.set(0);
+              }
             } else {
               this.averageScore.set(0);
             }
@@ -91,7 +96,7 @@ export class Dashboard implements OnInit {
     forkJoin({
       students: this.studentService.getStudents({ pageNumber: 1, pageSize: 1 }).pipe(catchError(() => of({ totalCount: 0 }))),
       lessons: this.lessonService.getLessons({ pageNumber: 1, pageSize: 1 }).pipe(catchError(() => of({ totalCount: 0 }))),
-      exams: this.examService.getExams({ pageNumber: 1, pageSize: 100, sortBy: 'createdAt', sortDirection: 'desc' }).pipe(catchError(() => of({ totalCount: 0, items: [] as Exam[] }))),
+      exams: this.examService.getSessions({ pageNumber: 1, pageSize: 100, sortBy: 'createdAt', sortDirection: 'desc' }).pipe(catchError(() => of({ totalCount: 0, items: [] as ExamSession[] }))),
       logs: this.authService.hasPermission('Logs.View')
         ? this.logService.getLogs({ pageNumber: 1, pageSize: 5, sortBy: 'timestamp', sortDirection: 'desc' }).pipe(catchError(() => of({ items: [] as SystemLog[] })))
         : of({ items: [] as SystemLog[] })
@@ -103,8 +108,11 @@ export class Dashboard implements OnInit {
 
         const examItems = data.exams.items || [];
         if (examItems.length > 0) {
-          const sum = examItems.reduce((acc, curr) => acc + curr.score, 0);
-          this.averageScore.set(parseFloat((sum / examItems.length).toFixed(2)));
+          const gradedSessions = examItems.filter(s => s.averageScore !== undefined && s.averageScore !== null);
+          if (gradedSessions.length > 0) {
+            const sum = gradedSessions.reduce((acc, curr) => acc + (curr.averageScore || 0), 0);
+            this.averageScore.set(parseFloat((sum / gradedSessions.length).toFixed(2)));
+          }
           this.recentExams.set(examItems.slice(0, 5));
         }
 
@@ -119,6 +127,7 @@ export class Dashboard implements OnInit {
   }
 
   getScoreColorClass(score: number): string {
+    if (score === 0 || score === null) return 'score-pending';
     if (score >= 4) return 'score-excellent';
     if (score >= 3) return 'score-good';
     return 'score-poor';

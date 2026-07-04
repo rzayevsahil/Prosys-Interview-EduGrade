@@ -9,7 +9,7 @@ namespace EduGrade.Infrastructure.Persistence.Configurations
         public void Configure(EntityTypeBuilder<Lesson> builder)
         {
             builder.Property(x => x.Code)
-                .HasColumnType("char(3)")
+                .HasColumnType("nchar(3)")
                 .IsRequired();
 
             builder.Property(x => x.Name)

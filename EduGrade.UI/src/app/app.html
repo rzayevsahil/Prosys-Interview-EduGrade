@@ -26,7 +26,7 @@
           </a>
         }
         
-        @if (authService.hasPermission('Teacher.View')) {
+        @if (authService.hasRole('Admin')) {
           <a routerLink="/teachers" routerLinkActive="active" class="nav-item">
             <i class="fa-solid fa-chalkboard-user"></i>
             <span>Müəllimlər</span>

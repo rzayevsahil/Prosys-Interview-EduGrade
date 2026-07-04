@@ -1,4 +1,4 @@
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using EduGrade.API.Filters;
@@ -20,48 +20,48 @@ namespace EduGrade.API.Controllers
         }
 
         [HttpGet]
-        [HasPermission("Teacher.View")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetAll([FromQuery] TeacherQueryParameters query)
         {
             var result = await _teacherService.GetTeachersAsync(query);
-            return Ok(result);
+            return result.Success ? Ok(result.Data) : BadRequest(result.Message);
         }
 
         [HttpGet("{id}")]
-        [HasPermission("Teacher.View")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetById(int id)
         {
             var teacher = await _teacherService.GetByIdAsync(id);
-            return teacher == null ? NotFound() : Ok(teacher);
+            return teacher.Success ? Ok(teacher.Data) : NotFound(teacher.Message);
         }
 
         [HttpPost]
-        [HasPermission("Teacher.Create")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create([FromBody] TeacherCreateDto dto)
         {
             var created = await _teacherService.CreateAsync(dto);
-            await _logService.LogActivityAsync(CurrentUserId, CurrentUsername, "Create Teacher", $"Created teacher: {created.FirstName} {created.LastName}", ClientIpAddress);
-            return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+            await _logService.LogActivityAsync(CurrentUserId, CurrentUsername, "Create Teacher", $"Created teacher: {created.Data.FirstName} {created.Data.LastName}", ClientIpAddress);
+            return CreatedAtAction(nameof(GetById), new { id = created.Data.Id }, new { Message = "Müəllim uğurla yaradıldı.", Data = created });
         }
 
         [HttpPut("{id}")]
-        [HasPermission("Teacher.Update")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Update(int id, [FromBody] TeacherCreateDto dto)
         {
             var updated = await _teacherService.UpdateAsync(id, dto);
-            if (updated == null) return NotFound();
+            if (!updated.Success) return NotFound(updated.Message);
             await _logService.LogActivityAsync(CurrentUserId, CurrentUsername, "Update Teacher", $"Updated teacher ID: {id}", ClientIpAddress);
-            return Ok(updated);
+            return Ok(new { Message = "Müəllim uğurla yeniləndi.", Data = updated });
         }
 
         [HttpDelete("{id}")]
-        [HasPermission("Teacher.Delete")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int id)
         {
             var success = await _teacherService.DeleteAsync(id);
-            if (!success) return NotFound();
+            if (!success.Success) return NotFound(success.Message);
             await _logService.LogActivityAsync(CurrentUserId, CurrentUsername, "Delete Teacher", $"Soft deleted teacher ID: {id}", ClientIpAddress);
-            return NoContent();
+            return Ok(new { Message = "Müəllim uğurla silindi." });
         }
 
         [HttpGet("{id}/lessons")]
@@ -69,7 +69,9 @@ namespace EduGrade.API.Controllers
         public async Task<IActionResult> GetTeacherLessons(int id)
         {
             var lessons = await _teacherService.GetTeacherLessonsAsync(id);
-            return Ok(lessons);
+            return lessons.Success ? Ok(lessons.Data) : BadRequest(lessons.Message);
         }
     }
 }
+
+

@@ -1,3 +1,4 @@
+﻿using EduGrade.Application.Common.Results;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -26,7 +27,7 @@ namespace EduGrade.Application.Services
             _authService = authService;
         }
 
-        public async Task<PagedResponse<TeacherDto>> GetTeachersAsync(TeacherQueryParameters query)
+        public async Task<IDataResult<PagedResponse<TeacherDto>>> GetTeachersAsync(TeacherQueryParameters query)
         {
             IQueryable<Teacher> teachersQuery = _unitOfWork.Repository<Teacher>().Query()
                 .Include(x => x.ApplicationUser);
@@ -39,18 +40,18 @@ namespace EduGrade.Application.Services
                     x.Email.Contains(query.SearchText));
             }
 
-            return await teachersQuery.ToPagedResponseAsync<Teacher, TeacherDto>(query, _mapper);
+            return new SuccessDataResult<PagedResponse<TeacherDto>>(await teachersQuery.ToPagedResponseAsync<Teacher, TeacherDto>(query, _mapper));
         }
 
-        public async Task<TeacherDto?> GetByIdAsync(int id)
+        public async Task<IDataResult<TeacherDto>> GetByIdAsync(int id)
         {
             var teacher = await _unitOfWork.Repository<Teacher>().Query()
                 .Include(x => x.ApplicationUser)
                 .FirstOrDefaultAsync(x => x.Id == id);
-            return teacher == null ? null : _mapper.Map<TeacherDto>(teacher);
+            return teacher == null ? new ErrorDataResult<TeacherDto>("Teacher not found") : new SuccessDataResult<TeacherDto>(_mapper.Map<TeacherDto>(teacher));
         }
 
-        public async Task<TeacherDto> CreateAsync(TeacherCreateDto dto)
+        public async Task<IDataResult<TeacherDto>> CreateAsync(TeacherCreateDto dto)
         {
             var regRequest = new RegisterRequestDto
             {
@@ -62,7 +63,7 @@ namespace EduGrade.Application.Services
                 LastName = dto.LastName
             };
             var success = await _authService.RegisterAsync(regRequest);
-            if (!success) throw new System.Exception("Failed to register teacher user.");
+            if (!success.Success) throw new System.Exception("Failed to register teacher user.");
 
             var teacher = await _unitOfWork.Repository<Teacher>().Query()
                 .Include(x => x.ApplicationUser)
@@ -70,15 +71,15 @@ namespace EduGrade.Application.Services
             
             if (teacher == null) throw new System.Exception("Failed to retrieve created teacher.");
             
-            return _mapper.Map<TeacherDto>(teacher);
+            return new SuccessDataResult<TeacherDto>(_mapper.Map<TeacherDto>(teacher), "M�?llim u�urla yenil?ndi.");
         }
 
-        public async Task<TeacherDto?> UpdateAsync(int id, TeacherCreateDto dto)
+        public async Task<IDataResult<TeacherDto>> UpdateAsync(int id, TeacherCreateDto dto)
         {
             var teacher = await _unitOfWork.Repository<Teacher>().Query()
                 .Include(x => x.ApplicationUser)
                 .FirstOrDefaultAsync(x => x.Id == id);
-            if (teacher == null) return null;
+            if (teacher == null) return new ErrorDataResult<TeacherDto>("Teacher not found");
 
             teacher.Email = dto.Email;
             if (teacher.ApplicationUser != null)
@@ -91,26 +92,30 @@ namespace EduGrade.Application.Services
 
             _unitOfWork.Repository<Teacher>().Update(teacher);
             await _unitOfWork.SaveChangesAsync();
-            return _mapper.Map<TeacherDto>(teacher);
+            return new SuccessDataResult<TeacherDto>(_mapper.Map<TeacherDto>(teacher), "M�?llim u�urla yenil?ndi.");
         }
 
-        public async Task<bool> DeleteAsync(int id)
+        public async Task<IResult> DeleteAsync(int id)
         {
             var teacher = await _unitOfWork.Repository<Teacher>().GetByIdAsync(id);
-            if (teacher == null) return false;
+            if (teacher == null) return new ErrorResult("Teacher not found");
 
             _unitOfWork.Repository<Teacher>().Delete(teacher);
             await _unitOfWork.SaveChangesAsync();
-            return true;
+            return new SuccessResult("M�?llim u�urla silindi.");
         }
 
-        public async Task<List<LessonDto>> GetTeacherLessonsAsync(int teacherId)
+        public async Task<IDataResult<List<LessonDto>>> GetTeacherLessonsAsync(int teacherId)
         {
             var lessons = await _unitOfWork.Repository<Lesson>().Query()
                 .Where(x => x.TeacherId == teacherId)
                 .ToListAsync();
 
-            return _mapper.Map<List<LessonDto>>(lessons);
+            return new SuccessDataResult<List<LessonDto>>(_mapper.Map<List<LessonDto>>(lessons));
         }
     }
 }
+
+
+
+

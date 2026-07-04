@@ -28,16 +28,16 @@ export class LessonService {
     return this.http.get<Lesson>(`${this.apiUrl}/${id}`);
   }
 
-  create(lesson: Omit<Lesson, 'id' | 'createdAt'>): Observable<Lesson> {
-    return this.http.post<Lesson>(this.apiUrl, lesson);
+  create(lesson: Partial<Lesson>): Observable<{ message: string, data: Lesson }> {
+    return this.http.post<{ message: string, data: Lesson }>(this.apiUrl, lesson);
   }
 
-  update(id: number, lesson: Omit<Lesson, 'id' | 'createdAt'>): Observable<Lesson> {
-    return this.http.put<Lesson>(`${this.apiUrl}/${id}`, lesson);
+  update(id: number, lesson: Partial<Lesson>): Observable<{ message: string, data: Lesson }> {
+    return this.http.put<{ message: string, data: Lesson }>(`${this.apiUrl}/${id}`, lesson);
   }
 
-  delete(id: number): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/${id}`);
+  delete(id: number): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.apiUrl}/${id}`);
   }
 
   registerStudent(lessonId: number, studentId: number): Observable<any> {

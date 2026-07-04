@@ -19,7 +19,7 @@ export const routes: Routes = [
   { path: 'profile', component: Profile, canActivate: [authGuard] },
   { path: 'lessons', component: Lessons, canActivate: [authGuard], data: { permission: 'Lesson.View' } },
   { path: 'students', component: Students, canActivate: [authGuard], data: { permission: 'Student.View' } },
-  { path: 'teachers', component: Teachers, canActivate: [authGuard], data: { permission: 'Teacher.View' } },
+  { path: 'teachers', component: Teachers, canActivate: [authGuard], data: { role: 'Admin' } },
   { path: 'exams', component: Exams, canActivate: [authGuard], data: { permission: 'Exam.View' } },
   { path: 'logs', component: Logs, canActivate: [authGuard], data: { permission: 'Logs.View' } },
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },

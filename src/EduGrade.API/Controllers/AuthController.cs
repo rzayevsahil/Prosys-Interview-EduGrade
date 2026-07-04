@@ -45,14 +45,14 @@ namespace EduGrade.API.Controllers
             }
 
             var success = await _authService.UpdateProfileAsync(CurrentUserId.Value, request);
-            if (!success)
+            if (!success.Success)
             {
                 await _logService.LogActivityAsync(CurrentUserId, CurrentUsername, "Update Profile Failed", "Failed to update profile or invalid current password.", ClientIpAddress);
                 return BadRequest(new { message = "Failed to update profile. Please verify your current password and that your new email is not in use." });
             }
 
             await _logService.LogActivityAsync(CurrentUserId, request.Email, "Update Profile Success", "Successfully updated user profile.", ClientIpAddress);
-            return Ok(new { message = "Profile updated successfully." });
+            return Ok(success);
         }
 
         [HttpPost("login")]
@@ -65,15 +65,15 @@ namespace EduGrade.API.Controllers
                 return Unauthorized(new { message = "Invalid username or password." });
             }
 
-            await _logService.LogActivityAsync(null, response.Username, "Login Success", $"User logged in with role: {response.Role}", ClientIpAddress);
-            return Ok(response);
+            await _logService.LogActivityAsync(null, response.Data?.Username, "Login Success", $"User logged in with role: {response.Data?.Role}", ClientIpAddress);
+            return response.Success ? Ok(response.Data) : BadRequest(response.Message);
         }
 
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterRequestDto request)
         {
             var success = await _authService.RegisterAsync(request);
-            if (!success)
+            if (!success.Success)
             {
                 await _logService.LogActivityAsync(null, request.Username, "Registration Failed", $"Failed registration attempt for role: {request.Role}", ClientIpAddress);
                 return BadRequest(new { message = "Registration failed. Username/Email may be taken or parameters are invalid." });

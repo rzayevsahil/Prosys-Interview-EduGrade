@@ -17,7 +17,7 @@ namespace EduGrade.Domain.Entities
         public int? TeacherId { get; set; }
         public virtual Teacher? Teacher { get; set; }
 
-        public virtual ICollection<Exam> Exams { get; set; } = new List<Exam>();
+        public virtual ICollection<ExamSession> ExamSessions { get; set; } = new List<ExamSession>();
         public virtual ICollection<StudentLesson> StudentLessons { get; set; } = new List<StudentLesson>();
     }
 }

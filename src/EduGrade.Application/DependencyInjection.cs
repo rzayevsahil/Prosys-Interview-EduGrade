@@ -18,7 +18,7 @@ namespace EduGrade.Application
             services.AddScoped<ILessonService, LessonService>();
             services.AddScoped<IStudentService, StudentService>();
             services.AddScoped<ITeacherService, TeacherService>();
-            services.AddScoped<IExamService, ExamService>();
+            services.AddScoped<IExamSessionService, ExamSessionService>();
             services.AddScoped<ISystemLogService, SystemLogService>();
 
             return services;

@@ -28,16 +28,16 @@ export class TeacherService {
     return this.http.get<Teacher>(`${this.apiUrl}/${id}`);
   }
 
-  create(teacher: { firstName: string; lastName: string; email: string }): Observable<Teacher> {
-    return this.http.post<Teacher>(this.apiUrl, teacher);
+  create(teacher: { firstName: string; lastName: string; email: string }): Observable<{ message: string, data: Teacher }> {
+    return this.http.post<{ message: string, data: Teacher }>(this.apiUrl, teacher);
   }
 
-  update(id: number, teacher: { firstName: string; lastName: string; email: string }): Observable<Teacher> {
-    return this.http.put<Teacher>(`${this.apiUrl}/${id}`, teacher);
+  update(id: number, teacher: { firstName: string; lastName: string; email: string }): Observable<{ message: string, data: Teacher }> {
+    return this.http.put<{ message: string, data: Teacher }>(`${this.apiUrl}/${id}`, teacher);
   }
 
-  delete(id: number): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/${id}`);
+  delete(id: number): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.apiUrl}/${id}`);
   }
 
   getTeacherLessons(teacherId: number): Observable<Lesson[]> {

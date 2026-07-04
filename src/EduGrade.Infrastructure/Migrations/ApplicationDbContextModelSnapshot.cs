@@ -138,7 +138,47 @@ namespace EduGrade.Infrastructure.Migrations
                     b.ToTable("CustomClaims");
                 });
 
-            modelBuilder.Entity("EduGrade.Domain.Entities.Exam", b =>
+            modelBuilder.Entity("EduGrade.Domain.Entities.ExamResult", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ExamSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("Score")
+                        .HasColumnType("numeric(1,0)");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("ExamSessionId", "StudentId")
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("ExamResults");
+                });
+
+            modelBuilder.Entity("EduGrade.Domain.Entities.ExamSession", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -161,22 +201,20 @@ namespace EduGrade.Infrastructure.Migrations
                     b.Property<int>("LessonId")
                         .HasColumnType("int");
 
-                    b.Property<decimal>("Score")
-                        .HasColumnType("numeric(1,0)");
-
-                    b.Property<int>("StudentId")
-                        .HasColumnType("int");
+                    b.Property<string>("Title")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LessonId");
+                    b.HasIndex("LessonId", "ExamDate")
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("StudentId");
-
-                    b.ToTable("Exams");
+                    b.ToTable("ExamSessions");
                 });
 
             modelBuilder.Entity("EduGrade.Domain.Entities.Lesson", b =>
@@ -189,7 +227,7 @@ namespace EduGrade.Infrastructure.Migrations
 
                     b.Property<string>("Code")
                         .IsRequired()
-                        .HasColumnType("nvarchar(10)");
+                        .HasColumnType("nchar(3)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -625,23 +663,34 @@ namespace EduGrade.Infrastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("EduGrade.Domain.Entities.Exam", b =>
+            modelBuilder.Entity("EduGrade.Domain.Entities.ExamResult", b =>
                 {
-                    b.HasOne("EduGrade.Domain.Entities.Lesson", "Lesson")
-                        .WithMany("Exams")
-                        .HasForeignKey("LessonId")
+                    b.HasOne("EduGrade.Domain.Entities.ExamSession", "ExamSession")
+                        .WithMany("Results")
+                        .HasForeignKey("ExamSessionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("EduGrade.Domain.Entities.Student", "Student")
-                        .WithMany("Exams")
+                        .WithMany("ExamResults")
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Lesson");
+                    b.Navigation("ExamSession");
 
                     b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("EduGrade.Domain.Entities.ExamSession", b =>
+                {
+                    b.HasOne("EduGrade.Domain.Entities.Lesson", "Lesson")
+                        .WithMany("ExamSessions")
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Lesson");
                 });
 
             modelBuilder.Entity("EduGrade.Domain.Entities.Lesson", b =>
@@ -796,9 +845,14 @@ namespace EduGrade.Infrastructure.Migrations
                     b.Navigation("RoleClaims");
                 });
 
+            modelBuilder.Entity("EduGrade.Domain.Entities.ExamSession", b =>
+                {
+                    b.Navigation("Results");
+                });
+
             modelBuilder.Entity("EduGrade.Domain.Entities.Lesson", b =>
                 {
-                    b.Navigation("Exams");
+                    b.Navigation("ExamSessions");
 
                     b.Navigation("StudentLessons");
                 });
@@ -812,7 +866,7 @@ namespace EduGrade.Infrastructure.Migrations
 
             modelBuilder.Entity("EduGrade.Domain.Entities.Student", b =>
                 {
-                    b.Navigation("Exams");
+                    b.Navigation("ExamResults");
 
                     b.Navigation("StudentLessons");
                 });

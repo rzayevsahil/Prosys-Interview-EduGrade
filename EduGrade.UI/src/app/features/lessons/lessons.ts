@@ -186,8 +186,8 @@ export class Lessons implements OnInit {
 
     if (this.isEditMode() && this.lessonId()) {
       this.lessonService.update(this.lessonId()!, payload).subscribe({
-        next: () => {
-          this.toastr.success('Dərs uğurla yeniləndi.', 'Uğurlu');
+        next: (res) => {
+          this.toastr.success(res.message, 'Uğurlu');
           this.showCreateModal.set(false);
           this.loadLessons();
         },
@@ -204,8 +204,8 @@ export class Lessons implements OnInit {
       });
     } else {
       this.lessonService.create(payload).subscribe({
-        next: () => {
-          this.toastr.success('Dərs uğurla yaradıldı.', 'Uğurlu');
+        next: (res) => {
+          this.toastr.success(res.message, 'Uğurlu');
           this.showCreateModal.set(false);
           this.loadLessons();
         },
@@ -226,8 +226,8 @@ export class Lessons implements OnInit {
   deleteLesson(id: number): void {
     if (confirm('Bu dərsi silmək istədiyinizə əminsiniz? Bu, qeydi proqramsal olaraq (soft delete) siləcək.')) {
       this.lessonService.delete(id).subscribe({
-        next: () => {
-          this.toastr.success('Dərs uğurla silindi.', 'Uğurlu');
+        next: (res) => {
+          this.toastr.success(res.message, 'Uğurlu');
           this.loadLessons();
         },
         error: (err) => {
@@ -267,9 +267,9 @@ export class Lessons implements OnInit {
     const studentId = Number(this.selectedStudentToEnrollId());
 
     this.lessonService.registerStudent(this.selectedLesson()!.id, studentId).subscribe({
-      next: () => {
+      next: (res) => {
         this.selectedStudentToEnrollId.set('');
-        this.toastr.success('Tələbə uğurla qeydiyyatdan keçirildi!', 'Uğurlu');
+        this.toastr.success(res.message || 'Tələbə uğurla qeydiyyatdan keçirildi!', 'Uğurlu');
         this.loadRegisteredStudents(this.selectedLesson()!.id);
       },
       error: (err) => {
@@ -283,8 +283,8 @@ export class Lessons implements OnInit {
 
     if (confirm('Bu tələbənin dərsdən qeydiyyatını silmək istədiyinizə əminsiniz?')) {
       this.lessonService.unregisterStudent(this.selectedLesson()!.id, studentId).subscribe({
-        next: () => {
-          this.toastr.success('Tələbənin qeydiyyatı uğurla silindi.', 'Uğurlu');
+        next: (res) => {
+          this.toastr.success(res.message || 'Tələbənin qeydiyyatı uğurla silindi.', 'Uğurlu');
           this.loadRegisteredStudents(this.selectedLesson()!.id);
         },
         error: (err) => {

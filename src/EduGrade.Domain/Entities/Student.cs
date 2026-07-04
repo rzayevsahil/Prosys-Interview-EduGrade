@@ -11,7 +11,7 @@ namespace EduGrade.Domain.Entities
         public int? ApplicationUserId { get; set; }
         public virtual ApplicationUser? ApplicationUser { get; set; }
 
-        public virtual ICollection<Exam> Exams { get; set; } = new List<Exam>();
+        public virtual ICollection<ExamResult> ExamResults { get; set; } = new List<ExamResult>();
         public virtual ICollection<StudentLesson> StudentLessons { get; set; } = new List<StudentLesson>();
     }
 }

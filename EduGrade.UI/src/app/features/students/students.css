@@ -1,4 +1,4 @@
-.controls-bar {
+﻿.controls-bar {
   display: flex;
   gap: 16px;
   align-items: center;
@@ -239,6 +239,12 @@
   background: var(--color-info-bg);
   color: var(--color-info);
   border: 1px solid rgba(59, 130, 246, 0.25);
+}
+
+.score-pending {
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--color-warning);
+  border: 1px solid rgba(245, 158, 11, 0.25);
 }
 
 .score-poor {

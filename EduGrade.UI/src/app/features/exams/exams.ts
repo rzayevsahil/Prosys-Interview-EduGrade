@@ -3,11 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ExamService } from '../../core/services/exam.service';
 import { LessonService } from '../../core/services/lesson.service';
-import { StudentService } from '../../core/services/student.service';
 import { AuthService } from '../../core/services/auth.service';
-import { Exam } from '../../core/models/exam.models';
+import { ExamSession, ExamResult } from '../../core/models/exam.models';
 import { Lesson } from '../../core/models/lesson.models';
-import { Student } from '../../core/models/student.models';
 import { QueryParams } from '../../core/models/common.models';
 import { ToastrService } from 'ngx-toastr';
 
@@ -21,16 +19,15 @@ import { ToastrService } from 'ngx-toastr';
 export class Exams implements OnInit {
   private readonly examService = inject(ExamService);
   private readonly lessonService = inject(LessonService);
-  private readonly studentService = inject(StudentService);
   readonly authService = inject(AuthService);
   private readonly toastr = inject(ToastrService);
 
-  // Lists
-  exams = signal<Exam[]>([]);
-  lessons = signal<Lesson[]>([]);
-  lessonStudents = signal<Student[]>([]);
+  // View States
+  viewMode = signal<'sessions' | 'results'>('sessions');
 
-  // Paging & Query
+  // Session List State
+  sessions = signal<ExamSession[]>([]);
+  lessons = signal<Lesson[]>([]);
   totalCount = signal(0);
   totalPages = signal(0);
   currentPage = signal(1);
@@ -42,28 +39,26 @@ export class Exams implements OnInit {
   filterLessonId = signal<number | ''>('');
   filterSearchTerm = signal<string>('');
 
-  // Modals state
-  showCreateModal = signal(false);
-  isEditMode = signal(false);
-  selectedExam = signal<Exam | null>(null);
-
-  // Form Fields
-  examId = signal<number | null>(null);
+  // Create Session Modal State
+  showCreateSessionModal = signal(false);
   selectedLessonId = signal<number | ''>('');
-  selectedStudentId = signal<number | ''>('');
   examDate = signal(new Date().toISOString().substring(0, 10));
-  score = signal<number | null>(null);
+  sessionTitle = signal<string>('');
+
+  // Results View State
+  selectedSession = signal<ExamSession | null>(null);
+  sessionResults = signal<ExamResult[]>([]);
 
   // Messages
-  errorMessage = signal('');
   loading = signal(false);
+  resultsLoading = signal(false);
 
   ngOnInit(): void {
-    this.loadExams();
+    this.loadSessions();
     this.loadLessons();
   }
 
-  loadExams(): void {
+  loadSessions(): void {
     this.loading.set(true);
     const params: QueryParams = {
       pageNumber: this.currentPage(),
@@ -79,15 +74,15 @@ export class Exams implements OnInit {
       params['searchTerm'] = this.filterSearchTerm();
     }
 
-    this.examService.getExams(params).subscribe({
+    this.examService.getSessions(params).subscribe({
       next: (res) => {
-        this.exams.set(res.items || []);
+        this.sessions.set(res.items || []);
         this.totalCount.set(res.totalCount || 0);
         this.totalPages.set(res.totalPages || 0);
         this.loading.set(false);
       },
       error: () => {
-        this.toastr.error('İmtahan qiymətlərini yükləmək mümkün olmadı.', 'Xəta');
+        this.toastr.error('İmtahan sessiyalarını yükləmək mümkün olmadı.', 'Xəta');
         this.loading.set(false);
       }
     });
@@ -101,24 +96,11 @@ export class Exams implements OnInit {
     });
   }
 
-  onLessonChangeInForm(): void {
-    this.selectedStudentId.set('');
-    this.lessonStudents.set([]);
-
-    if (this.selectedLessonId()) {
-      this.lessonService.getRegisteredStudents(Number(this.selectedLessonId())).subscribe({
-        next: (res) => {
-          this.lessonStudents.set(res || []);
-        }
-      });
-    }
-  }
-
   // Paging
   onPageChange(page: number): void {
     if (page >= 1 && page <= this.totalPages()) {
       this.currentPage.set(page);
-      this.loadExams();
+      this.loadSessions();
     }
   }
 
@@ -130,112 +112,149 @@ export class Exams implements OnInit {
       this.sortDirection.set('asc');
     }
     this.currentPage.set(1);
-    this.loadExams();
+    this.loadSessions();
   }
 
   onSearch(): void {
     this.currentPage.set(1);
-    this.loadExams();
+    this.loadSessions();
   }
 
   resetFilters(): void {
     this.filterLessonId.set('');
     this.filterSearchTerm.set('');
     this.currentPage.set(1);
-    this.loadExams();
+    this.loadSessions();
   }
 
-  // CRUD Actions
-  openCreateModal(): void {
-    this.isEditMode.set(false);
-    this.examId.set(null);
+  // Session CRUD
+  openCreateSessionModal(): void {
     this.selectedLessonId.set('');
-    this.selectedStudentId.set('');
     this.examDate.set(new Date().toISOString().substring(0, 10));
-    this.score.set(null);
-    this.lessonStudents.set([]);
-    this.showCreateModal.set(true);
+    this.sessionTitle.set('');
+    this.showCreateSessionModal.set(true);
   }
 
-  openEditModal(exam: Exam): void {
-    this.isEditMode.set(true);
-    this.examId.set(exam.id);
-    this.selectedLessonId.set(exam.lessonId);
-    this.selectedStudentId.set(exam.studentId);
-    this.examDate.set(exam.examDate.substring(0, 10));
-    this.score.set(exam.score);
-    this.showCreateModal.set(true);
+  closeCreateSessionModal(): void {
+    this.showCreateSessionModal.set(false);
   }
 
-  closeCreateModal(): void {
-    this.showCreateModal.set(false);
-  }
+  saveSession(): void {
+    const payload = {
+      lessonId: this.selectedLessonId() ? Number(this.selectedLessonId()) : 0,
+      examDate: this.examDate() || '',
+      title: this.sessionTitle()
+    };
 
-  saveExam(): void {
-    if (this.isEditMode() && this.examId()) {
-      const payload = {
-        score: this.score() !== null ? Number(this.score()) : -1,
-        examDate: this.examDate() || ''
-      };
-      this.examService.update(this.examId()!, payload).subscribe({
-        next: () => {
-          this.toastr.success('İmtahan qiyməti uğurla yeniləndi.', 'Uğurlu');
-          this.showCreateModal.set(false);
-          this.loadExams();
-        },
-        error: (err) => {
-          if (err.status === 400 && err.error?.errors) {
-            const validationErrors = Object.values(err.error.errors).flat();
-            if (validationErrors.length > 0) {
-              this.toastr.error(validationErrors[0] as string, 'Doğrulama Xətası');
-            }
-          } else {
-            this.toastr.error(err.error?.message || 'İmtahan qiymətini yeniləmək mümkün olmadı.', 'Xəta');
+    this.examService.createSession(payload).subscribe({
+      next: (res) => {
+        this.toastr.success(res.message, 'Uğurlu');
+        this.showCreateSessionModal.set(false);
+        this.loadSessions();
+      },
+      error: (err) => {
+        if (err.status === 400 && err.error?.errors) {
+          const validationErrors = Object.values(err.error.errors).flat();
+          if (validationErrors.length > 0) {
+            this.toastr.error(validationErrors[0] as string, 'Doğrulama Xətası');
           }
+        } else {
+          this.toastr.error(err.error?.message || 'İmtahan sessiyasını yaratmaq mümkün olmadı.', 'Xəta');
         }
-      });
-    } else {
-      const payload = {
-        lessonId: this.selectedLessonId() ? Number(this.selectedLessonId()) : 0,
-        studentId: this.selectedStudentId() ? Number(this.selectedStudentId()) : 0,
-        examDate: this.examDate() || '',
-        score: this.score() !== null ? Number(this.score()) : -1
-      };
-      this.examService.create(payload).subscribe({
-        next: () => {
-          this.toastr.success('İmtahan qiyməti uğurla qeyd edildi.', 'Uğurlu');
-          this.showCreateModal.set(false);
-          this.loadExams();
+      }
+    });
+  }
+
+  deleteSession(id: number): void {
+    if (confirm('Bu imtahan sessiyasını silmək istədiyinizə əminsiniz? Bütün tələbə nəticələri də silinəcək.')) {
+      this.examService.deleteSession(id).subscribe({
+        next: (res) => {
+          this.toastr.success(res.message, 'Uğurlu');
+          this.loadSessions();
         },
         error: (err) => {
-          if (err.status === 400 && err.error?.errors) {
-            const validationErrors = Object.values(err.error.errors).flat();
-            if (validationErrors.length > 0) {
-              this.toastr.error(validationErrors[0] as string, 'Doğrulama Xətası');
-            }
-          } else {
-            this.toastr.error(err.error?.message || 'İmtahan qiymətini qeyd etmək mümkün olmadı.', 'Xəta');
-          }
+          this.toastr.error(err.error?.message || 'İmtahan sessiyasını silmək mümkün olmadı.', 'Xəta');
         }
       });
     }
   }
 
-  deleteExam(id: number): void {
-    if (confirm('Bu imtahan qeydini silmək istədiyinizə əminsiniz? Bu, qeydi proqramsal olaraq (soft delete) siləcək.')) {
-      this.examService.delete(id).subscribe({
-        next: () => {
-          this.toastr.success('İmtahan qeydi uğurla silindi.', 'Uğurlu');
-          this.loadExams();
-        },
-        error: (err) => {
-          this.toastr.error(err.error?.message || 'İmtahan qeydini silmək mümkün olmadı.', 'Xəta');
-        }
-      });
-    }
+  // Results Management
+  viewSessionResults(session: ExamSession): void {
+    this.selectedSession.set(session);
+    this.viewMode.set('results');
+    this.loadResults(session.id);
   }
 
-  getScoreColorClass(score: number): string {
+  backToSessions(): void {
+    this.viewMode.set('sessions');
+    this.selectedSession.set(null);
+    this.sessionResults.set([]);
+    this.loadSessions(); // refresh counts
+  }
+
+  loadResults(sessionId: number): void {
+    this.resultsLoading.set(true);
+    this.examService.getResultsBySession(sessionId).subscribe({
+      next: (res) => {
+        this.sessionResults.set(res || []);
+        this.resultsLoading.set(false);
+      },
+      error: () => {
+        this.toastr.error('Nəticələri yükləmək mümkün olmadı.', 'Xəta');
+        this.resultsLoading.set(false);
+      }
+    });
+  }
+
+  updateResultScore(result: ExamResult, newScore: number | null): void {
+    this.examService.updateResultScore(result.examSessionId, result.id, newScore).subscribe({
+      next: (res) => {
+        this.toastr.success(res.message, 'Uğurlu');
+        result.score = newScore !== null ? Number(newScore) : undefined;
+        this.sessionResults.update(results => [...results]);
+        this.recalculateAverageScore();
+      },
+      error: (err) => {
+        if (err.status === 400 && err.error?.errors) {
+          const validationErrors = Object.values(err.error.errors).flat();
+          if (validationErrors.length > 0) {
+            this.toastr.error(validationErrors[0] as string, 'Doğrulama Xətası');
+          }
+        } else {
+          this.toastr.error(err.error?.message || 'Qiyməti yeniləmək mümkün olmadı.', 'Xəta');
+        }
+      }
+    });
+  }
+
+  recalculateAverageScore(): void {
+    const session = this.selectedSession();
+    if (!session) return;
+    
+    const results = this.sessionResults();
+    let sum = 0;
+    let count = 0;
+    
+    for (const result of results) {
+      if (result.score !== null && result.score !== undefined) {
+        sum += result.score;
+        count++;
+      }
+    }
+    
+    const avg = count > 0 ? sum / count : 0;
+    
+    this.selectedSession.update(s => {
+      if (s) {
+        return { ...s, averageScore: avg };
+      }
+      return s;
+    });
+  }
+
+  getScoreColorClass(score?: number | null): string {
+    if (score === undefined || score === null) return 'score-pending';
     if (score >= 4) return 'score-excellent';
     if (score >= 3) return 'score-good';
     return 'score-poor';

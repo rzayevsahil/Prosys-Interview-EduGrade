@@ -13,6 +13,14 @@ export const authGuard: CanActivateFn = (route, state) => {
       router.navigate(['/dashboard']); // Redirect if permission is missing
       return false;
     }
+
+    // Check specific role if specified
+    const requiredRole = route.data['role'] as string;
+    if (requiredRole && !authService.hasRole(requiredRole as any)) {
+      router.navigate(['/dashboard']); // Redirect if role doesn't match
+      return false;
+    }
+
     return true;
   }
 

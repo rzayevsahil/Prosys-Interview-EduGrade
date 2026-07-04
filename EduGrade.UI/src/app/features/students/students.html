@@ -223,11 +223,11 @@
                 <div class="list-item d-flex justify-between align-center">
                   <div class="d-flex flex-column">
                     <span><strong>{{ exam.lessonName }}</strong></span>
-                    <span class="text-muted" style="font-size: 0.72rem;">Tarix: {{ exam.examDate | date:'mediumDate'
+                    <span class="text-muted" style="font-size: 0.72rem;">Tarix: {{ exam.examDate | date:'d MMMM y'
                       }}</span>
                   </div>
                   <span class="score-badge" [ngClass]="getScoreColorClass(exam.score)">
-                    {{ exam.score }} / 5
+                    {{ exam.score !== null && exam.score !== undefined ? exam.score + ' / 5' : 'Q.Y.' }}
                   </span>
                 </div>
                 }

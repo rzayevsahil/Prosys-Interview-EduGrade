@@ -1,208 +1,296 @@
-<div class="exams-container animate-fade-in">
-  <!-- Controls Bar -->
-  <div class="controls-bar glass-card mb-6">
-    <div class="filter-box">
-      <select [(ngModel)]="filterLessonId" (change)="onSearch()" class="form-control">
-        <option value="">Bütün Dərslər</option>
-        @for (lesson of lessons(); track lesson.id) {
-        <option [value]="lesson.id">{{ lesson.name }} ({{ lesson.code }})</option>
-        }
-      </select>
+<div class="page-container animate-fade-in">
+  <div class="page-header d-flex justify-between align-center mb-6">
+    <div>
+      <h1 class="page-title">{{ viewMode() === 'sessions' ? 'İmtahan Sessiyaları' : selectedSession()?.lessonName + ' -
+        İmtahan Nəticələri' }}</h1>
+      <p class="page-subtitle text-muted">{{ viewMode() === 'sessions' ? 'Bütün imtahan sessiyalarını idarə edin və
+        nəticələri daxil edin.' : 'Bu imtahan üçün tələbələrin qiymətlərini qeyd edin.' }}</p>
     </div>
-
-    <div class="search-box">
-      <i class="fa-solid fa-magnifying-glass"></i>
-      <input type="text" [(ngModel)]="filterSearchTerm" (input)="onSearch()" class="form-control"
-        placeholder="Tələbə adı/nömrəsi, dərs adı/koduna görə axtarın...">
-    </div>
-
-    <button (click)="resetFilters()" class="btn btn-ghost">
-      <i class="fa-solid fa-rotate-left"></i> Sıfırla
-    </button>
-
-    @if (authService.hasPermission('Exam.Create')) {
-    <button (click)="openCreateModal()" class="btn btn-primary ml-auto">
-      <i class="fa-solid fa-plus-square"></i> Qiyməti Qeyd Et
-    </button>
-    }
-  </div>
-
-  @if (errorMessage()) {
-  <div class="alert alert-danger mb-6">
-    <i class="fa-solid fa-triangle-exclamation"></i>
-    <span>{{ errorMessage() }}</span>
-  </div>
-  }
-
-  <!-- Exams Table -->
-  @if (loading()) {
-  <div class="loading-state text-center py-6">
-    <i class="fa-solid fa-circle-notch fa-spin spinner-large"></i>
-    <p class="mt-4">İmtahan qiymətləri yüklənir...</p>
-  </div>
-  } @else if (exams().length === 0) {
-  <div class="glass-card text-center py-8">
-    <i class="fa-solid fa-file-invoice text-muted" style="font-size: 3rem; margin-bottom: 16px;"></i>
-    <h3>Heç Bir İmtahan Qiyməti Qeyd Edilməyib</h3>
-    <p class="text-muted">Axtarış filtrlərinizə uyğun heç bir imtahan qeydi tapılmadı. Fərqli bir dərs və ya axtarış
-      sözü seçməyə cəhd edin.</p>
-  </div>
-  } @else {
-  <div class="table-container mb-4">
-    <table class="premium-table">
-      <thead>
-        <tr>
-          <th (click)="onSort('studentNumber')" class="sortable">Tələbə <i class="fa-solid"
-              [ngClass]="sortBy() === 'studentNumber' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
-          </th>
-          <th (click)="onSort('lessonCode')" class="sortable">Dərs <i class="fa-solid"
-              [ngClass]="sortBy() === 'lessonCode' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
-          </th>
-          <th (click)="onSort('examDate')" class="sortable">İmtahan Tarixi <i class="fa-solid"
-              [ngClass]="sortBy() === 'examDate' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
-          </th>
-          <th (click)="onSort('score')" class="sortable">Qiymət (0-5) <i class="fa-solid"
-              [ngClass]="sortBy() === 'score' ? (sortDirection() === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
-          </th>
-          @if (authService.hasPermission('Exam.Update') || authService.hasPermission('Exam.Delete')) {
-          <th class="text-center">Əməliyyatlar</th>
-          }
-        </tr>
-      </thead>
-      <tbody>
-        @for (exam of exams(); track exam.id) {
-        <tr>
-          <td>
-            <div class="d-flex flex-column">
-              <strong>{{ exam.studentFirstName }} {{ exam.studentLastName }}</strong>
-              <span class="text-muted" style="font-size: 0.78rem;">No: {{ exam.studentNumber }}</span>
-            </div>
-          </td>
-          <td>
-            <div class="d-flex flex-column">
-              <strong>{{ exam.lessonName }}</strong>
-              <span class="text-muted" style="font-size: 0.78rem;">Kod: {{ exam.lessonCode }}</span>
-            </div>
-          </td>
-          <td>{{ exam.examDate | date:'dd.MM.yyyy' }}</td>
-          <td>
-            <span class="score-badge" [ngClass]="getScoreColorClass(exam.score)">
-              {{ exam.score }} / 5
-            </span>
-          </td>
-          @if (authService.hasPermission('Exam.Update') || authService.hasPermission('Exam.Delete')) {
-          <td class="actions-cell">
-            <div class="d-flex justify-center gap-2">
-              @if (authService.hasPermission('Exam.Update')) {
-              <button (click)="openEditModal(exam)" class="btn btn-ghost btn-sm btn-icon-only" title="Düzəliş Et">
-                <i class="fa-solid fa-pen-to-square"></i>
-              </button>
-              }
-              @if (authService.hasPermission('Exam.Delete')) {
-              <button (click)="deleteExam(exam.id)" class="btn btn-ghost btn-sm btn-icon-only text-danger" title="Sil">
-                <i class="fa-solid fa-trash"></i>
-              </button>
-              }
-            </div>
-          </td>
-          }
-        </tr>
-        }
-      </tbody>
-    </table>
-  </div>
-
-  <!-- Pagination -->
-  @if (totalPages() > 1) {
-  <div class="pagination-container d-flex justify-between align-center">
-    <span class="text-muted">{{ totalCount() }} qeyddən {{ exams().length }} göstərilir</span>
-    <div class="pagination-buttons">
-      <button [disabled]="currentPage() === 1" (click)="onPageChange(currentPage() - 1)" class="pagination-btn">
-        <i class="fa-solid fa-chevron-left"></i> Əvvəlki
-      </button>
-
-      @for (page of [].constructor(totalPages()); track $index) {
-      <button [class.active]="currentPage() === ($index + 1)" (click)="onPageChange($index + 1)" class="pagination-btn">
-        {{ $index + 1 }}
+    <div class="header-actions">
+      @if (viewMode() === 'sessions' && authService.hasPermission('Exam.Create')) {
+      <button class="btn btn-primary shadow-sm" (click)="openCreateSessionModal()">
+        <i class="fa-solid fa-plus mr-2"></i> Yeni İmtahan Sessiyası
       </button>
       }
-
-      <button [disabled]="currentPage() === totalPages()" (click)="onPageChange(currentPage() + 1)"
-        class="pagination-btn">
-        Növbəti <i class="fa-solid fa-chevron-right"></i>
+      @if (viewMode() === 'results') {
+      <button class="btn btn-secondary shadow-sm" (click)="backToSessions()">
+        <i class="fa-solid fa-arrow-left mr-2"></i> Sessiyalara Qayıt
       </button>
+      }
     </div>
   </div>
-  }
-  }
 
-  <!-- Create/Edit Exam Modal -->
-  @if (showCreateModal()) {
-  <div class="modal-overlay">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>{{ isEditMode() ? 'İmtahan Qiymətini Yenilə' : 'Yeni İmtahan Qiymətini Qeyd Et' }}</h3>
-        <button (click)="closeCreateModal()" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+  @if (viewMode() === 'sessions') {
+  <div class="card glass-card">
+    <!-- Controls Bar -->
+    <div class="controls-bar mb-6 d-flex gap-4">
+      <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" [ngModel]="filterSearchTerm()" (ngModelChange)="filterSearchTerm.set($event)"
+          class="form-control" placeholder="Axtarış (Dərs Adı, Kod)" (keyup.enter)="onSearch()">
       </div>
-      <div class="modal-body">
-        @if (errorMessage()) {
-        <div class="alert alert-danger mb-4">
-          <i class="fa-solid fa-triangle-exclamation"></i>
-          <span>{{ errorMessage() }}</span>
-        </div>
-        }
 
-        <!-- Select Lesson -->
-        <div class="form-group">
-          <label class="form-label">Dərs</label>
-          <select [(ngModel)]="selectedLessonId" (change)="onLessonChangeInForm()" name="selectedLessonId"
-            class="form-control" [disabled]="isEditMode()">
-            <option value="">-- Bir Dərs Seçin --</option>
-            @for (lesson of lessons(); track lesson.id) {
-            <option [value]="lesson.id">{{ lesson.name }} ({{ lesson.code }})</option>
-            }
-          </select>
-        </div>
+      <div class="filter-box">
+        <select class="form-control" [ngModel]="filterLessonId()" (ngModelChange)="filterLessonId.set($event)"
+          (change)="onSearch()">
+          <option value="">Bütün Dərslər</option>
+          @for (lesson of lessons(); track lesson.id) {
+          <option [value]="lesson.id">{{ lesson.name }} ({{ lesson.code }})</option>
+          }
+        </select>
+      </div>
 
-        <!-- Select Student (only registered to the lesson) -->
-        <div class="form-group">
-          <label class="form-label">Tələbə (Yalnız qeydiyyatdan keçmiş tələbələr göstərilir)</label>
-          <select [(ngModel)]="selectedStudentId" name="selectedStudentId" class="form-control"
-            [disabled]="isEditMode() || !selectedLessonId()">
-            <option value="">-- Qeydiyyatdan Keçmiş Tələbə Seçin --</option>
-            @for (student of lessonStudents(); track student.id) {
-            <option [value]="student.id">{{ student.firstName }} {{ student.lastName }} (No: {{ student.number }})
-            </option>
+      <button (click)="resetFilters()" class="btn btn-ghost" title="Filtrləri təmizlə">
+        <i class="fa-solid fa-rotate-left"></i> Sıfırla
+      </button>
+    </div>
+
+    <!-- Sessions Table -->
+    @if (loading()) {
+    <div class="loading-state text-center py-8">
+      <i class="fa-solid fa-circle-notch fa-spin spinner-large text-primary"></i>
+      <p class="mt-4 text-muted">Məlumatlar yüklənir...</p>
+    </div>
+    } @else if (sessions().length === 0) {
+    <div class="empty-state text-center py-8">
+      <div class="empty-icon mb-4"><i class="fa-solid fa-file-signature text-muted" style="font-size: 3rem;"></i></div>
+      <h3 class="mb-2">Heç bir imtahan sessiyası tapılmadı</h3>
+      <p class="text-muted">Göstəriləcək imtahan sessiyası yoxdur və ya axtarış meyarlarına uyğun deyil.</p>
+    </div>
+    } @else {
+    <div class="table-responsive">
+      <table class="premium-table w-full">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="onSort('lessonCode')">
+              Dərs <i class="fa-solid fa-sort ml-1"></i>
+            </th>
+            <th class="sortable" (click)="onSort('examDate')">
+              Tarix <i class="fa-solid fa-sort ml-1"></i>
+            </th>
+            <th>Başlıq</th>
+            <th>Müəllim</th>
+            @if (authService.hasRole('Student')) {
+            <th>Sizin Qiymətiniz</th>
+            } @else {
+            <th>İştirak</th>
             }
-          </select>
-          @if (!isEditMode() && selectedLessonId() && lessonStudents().length === 0) {
-          <small class="text-danger" style="margin-top: 4px; display: block;">
-            <i class="fa-solid fa-circle-exclamation"></i> Bu dərsdə hələ heç bir tələbə qeydiyyatdan keçməyib. Əvvəlcə
-            tələbələri qeydiyyatdan keçirin!
-          </small>
+            <th>Orta Qiymət</th>
+            @if (!authService.hasRole('Student')) {
+            <th class="text-right">Əməliyyatlar</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (session of sessions(); track session.id) {
+          <tr>
+            <td>
+              <div class="d-flex flex-column">
+                <strong class="text-dark">{{ session.lessonName }}</strong>
+                <span class="text-xs text-muted">Kod: {{ session.lessonCode }}</span>
+              </div>
+            </td>
+            <td><strong>{{ session.examDate | date:'d MMMM y' }}</strong></td>
+            <td>{{ session.title || '-' }}</td>
+            <td>{{ session.teacherName || '-' }}</td>
+            @if (authService.hasRole('Student')) {
+            <td>
+              <span class="score-badge" [ngClass]="getScoreColorClass(session.studentScore)">
+                {{ session.studentScore ? (session.studentScore + ' / 5') : 'Q.Y.' }}
+              </span>
+            </td>
+            } @else {
+            <td>
+              <span class="badge" [class.badge-success]="session.gradedStudents === session.totalStudents"
+                [class.badge-warning]="session.gradedStudents < session.totalStudents">
+                {{ session.gradedStudents }} / {{ session.totalStudents }}
+              </span>
+            </td>
+            }
+            <td>
+              <span class="score-badge" [ngClass]="getScoreColorClass(session.averageScore)">
+                {{ session.averageScore ? (session.averageScore | number:'1.1-2') + ' / 5' : 'Q.Y.' }}
+              </span>
+            </td>
+            @if (!authService.hasRole('Student')) {
+            <td class="text-right">
+              <div class="action-buttons d-flex justify-end gap-2">
+                <button class="btn btn-icon btn-primary-light" (click)="viewSessionResults(session)"
+                  title="Nəticələrə Bax/Daxil Et">
+                  <i class="fa-solid fa-list-check"></i>
+                </button>
+                @if (authService.hasPermission('Exam.Delete')) {
+                <button class="btn btn-icon btn-danger-light" (click)="deleteSession(session.id)" title="Sil">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+                }
+              </div>
+            </td>
+            }
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination-container d-flex justify-between align-center mt-6 border-t pt-4">
+      <div class="pagination-info text-sm text-muted">
+        Ümumi <strong>{{ totalCount() }}</strong> qeyddən <strong>{{ (currentPage() - 1) * pageSize() + 1 }}</strong> -
+        <strong>{{ (currentPage() * pageSize()) > totalCount() ? totalCount() : (currentPage() * pageSize()) }}</strong>
+        göstərilir
+      </div>
+      <div class="pagination-controls d-flex gap-1">
+        <button class="btn btn-icon btn-ghost" [disabled]="currentPage() === 1"
+          (click)="onPageChange(currentPage() - 1)">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <div class="page-numbers d-flex gap-1">
+          @for (page of [].constructor(totalPages()); track $index) {
+          <button class="btn btn-icon" [class.btn-primary]="currentPage() === $index + 1"
+            [class.btn-ghost]="currentPage() !== $index + 1" (click)="onPageChange($index + 1)">
+            {{ $index + 1 }}
+          </button>
           }
         </div>
-
-        <!-- Exam Date -->
-        <div class="form-group">
-          <label class="form-label">İmtahan Tarixi</label>
-          <input type="date" [(ngModel)]="examDate" name="examDate" class="form-control">
-        </div>
-
-        <!-- Exam Score (0-5) -->
-        <div class="form-group">
-          <label class="form-label">İmtahan Qiyməti (0 - 5)</label>
-          <input type="number" [(ngModel)]="score" name="score" class="form-control"
-            placeholder="0-dan 5-ə qədər qiymət" min="0" max="5">
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button (click)="closeCreateModal()" class="btn btn-ghost">Ləğv Et</button>
-        <button (click)="saveExam()"
-          [disabled]="!isEditMode() && (!selectedLessonId() || !selectedStudentId() || lessonStudents().length === 0)"
-          class="btn btn-primary">Qiyməti Yadda Saxla</button>
+        <button class="btn btn-icon btn-ghost" [disabled]="currentPage() === totalPages()"
+          (click)="onPageChange(currentPage() + 1)">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
       </div>
     </div>
+    }
+  </div>
+  }
+
+  @if (viewMode() === 'results') {
+  <div class="card glass-card">
+    <div class="session-info mb-6 p-4 rounded-lg bg-light border">
+      <div class="d-flex justify-between flex-wrap gap-4">
+        <div>
+          <p class="text-sm text-muted mb-1">Dərs</p>
+          <p class="font-medium text-lg">{{ selectedSession()?.lessonName }} ({{ selectedSession()?.lessonCode }})</p>
+        </div>
+        <div>
+          <p class="text-sm text-muted mb-1">Müəllim</p>
+          <p class="font-medium text-lg">{{ selectedSession()?.teacherName || '-' }}</p>
+        </div>
+        <div>
+          <p class="text-sm text-muted mb-1">İmtahan Tarixi</p>
+          <p class="font-medium text-lg">{{ selectedSession()?.examDate | date:'d MMMM y' }}</p>
+        </div>
+        <div>
+          <p class="text-sm text-muted mb-1">Başlıq</p>
+          <p class="font-medium text-lg">{{ selectedSession()?.title || 'Təyin edilməyib' }}</p>
+        </div>
+        <div>
+          <p class="text-sm text-muted mb-2">Orta Qiymət</p>
+          <p class="font-medium text-lg">
+            <span class="score-badge" [ngClass]="getScoreColorClass(selectedSession()?.averageScore)">
+              {{ selectedSession()?.averageScore ? (selectedSession()?.averageScore | number:'1.1-2') + ' / 5' : 'Q.Y.' }}
+            </span>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    @if (resultsLoading()) {
+    <div class="loading-state text-center py-8">
+      <i class="fa-solid fa-circle-notch fa-spin spinner-large text-primary"></i>
+      <p class="mt-4 text-muted">Nəticələr yüklənir...</p>
+    </div>
+    } @else if (sessionResults().length === 0) {
+    <div class="empty-state text-center py-8">
+      <div class="empty-icon mb-4"><i class="fa-solid fa-users-slash text-muted" style="font-size: 3rem;"></i></div>
+      <h3 class="mb-2">Bu dərsdə qeydiyyatdan keçmiş tələbə yoxdur</h3>
+      <p class="text-muted">Bu imtahan sessiyası üçün qiymətləndiriləcək heç bir tələbə tapılmadı.</p>
+    </div>
+    } @else {
+    <div class="table-responsive">
+      <table class="premium-table w-full">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Tələbə Adı</th>
+            <th>Mövcud Qiymət</th>
+            @if (!authService.hasRole('Student')) {
+            <th width="200px">Yeni Qiymət Daxil Et</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (result of sessionResults(); track result.id) {
+          <tr>
+            <td><strong>{{ result.studentNumber }}</strong></td>
+            <td>
+              <div class="d-flex align-center gap-3">
+                <strong>{{ result.studentFirstName }} {{ result.studentLastName }}</strong>
+              </div>
+            </td>
+            <td>
+              <span class="score-badge" [ngClass]="getScoreColorClass(result.score)">
+                {{ result.score !== null && result.score !== undefined ? result.score + ' / 5' : 'Q.Y.' }}
+              </span>
+            </td>
+            @if (!authService.hasRole('Student')) {
+            <td>
+              <div class="d-flex gap-2">
+                <input type="number" class="form-control form-control-sm text-center" min="1" max="5"
+                  [ngModel]="result.score" #scoreInput="ngModel" placeholder="1-5" style="width: 70px;">
+                <button class="btn btn-sm btn-primary"
+                  (click)="updateResultScore(result, scoreInput.value ? scoreInput.value : null)">Yadda Saxla</button>
+              </div>
+            </td>
+            }
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    }
   </div>
   }
 </div>
+
+<!-- Create Session Modal -->
+@if (showCreateSessionModal()) {
+<div class="modal-overlay animate-fade-in">
+  <div class="modal-container glass-card scale-in">
+    <div class="modal-header border-b pb-4 mb-4 d-flex justify-between align-center">
+      <h2 class="modal-title m-0 text-xl font-bold">Yeni İmtahan Sessiyası</h2>
+      <button class="btn btn-icon btn-ghost rounded-circle" (click)="closeCreateSessionModal()">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group mb-4">
+        <label class="form-label font-medium block mb-2">Dərs <span class="text-danger">*</span></label>
+        <select class="form-control w-full" [ngModel]="selectedLessonId()"
+          (ngModelChange)="selectedLessonId.set($event)">
+          <option value="">-- Dərs Seçin --</option>
+          @for (lesson of lessons(); track lesson.id) {
+          <option [value]="lesson.id">{{ lesson.name }} ({{ lesson.code }})</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-group mb-4">
+        <label class="form-label font-medium block mb-2">İmtahan Tarixi <span class="text-danger">*</span></label>
+        <input type="date" class="form-control w-full" [ngModel]="examDate()" (ngModelChange)="examDate.set($event)">
+      </div>
+
+      <div class="form-group mb-4">
+        <label class="form-label font-medium block mb-2">Başlıq (İstəyə bağlı)</label>
+        <input type="text" class="form-control w-full" [ngModel]="sessionTitle()"
+          (ngModelChange)="sessionTitle.set($event)" placeholder="Məs: Ara Sınav 1">
+      </div>
+    </div>
+    <div class="modal-footer border-t pt-4 mt-6 d-flex justify-end gap-3">
+      <button class="btn btn-secondary" (click)="closeCreateSessionModal()">Ləğv et</button>
+      <button class="btn btn-primary" [disabled]="!selectedLessonId() || !examDate()" (click)="saveSession()">
+        <i class="fa-solid fa-save mr-2"></i> Yadda Saxla
+      </button>
+    </div>
+  </div>
+</div>
+}

@@ -5,7 +5,7 @@ import { StudentService } from '../../core/services/student.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Student } from '../../core/models/student.models';
 import { Lesson } from '../../core/models/lesson.models';
-import { Exam } from '../../core/models/exam.models';
+import { ExamResult } from '../../core/models/exam.models';
 import { QueryParams } from '../../core/models/common.models';
 import { ToastrService } from 'ngx-toastr';
 
@@ -24,7 +24,7 @@ export class Students implements OnInit {
   // Signals for state
   students = signal<Student[]>([]);
   selectedStudentLessons = signal<Lesson[]>([]);
-  selectedStudentExams = signal<Exam[]>([]);
+  selectedStudentExams = signal<ExamResult[]>([]);
 
   // Paging & Query
   totalCount = signal(0);
@@ -243,9 +243,12 @@ export class Students implements OnInit {
     this.selectedStudent.set(null);
   }
 
-  getScoreColorClass(score: number): string {
+  getScoreColorClass(score?: number | null): string {
+    if (score === undefined || score === null) return 'score-pending';
     if (score >= 4) return 'score-excellent';
     if (score >= 3) return 'score-good';
     return 'score-poor';
   }
 }
+
+

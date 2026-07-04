@@ -1,3 +1,4 @@
+using EduGrade.Application.Common.Results;
 using System.Threading.Tasks;
 using AutoMapper;
 using EduGrade.Application.DTOs.Common;
@@ -33,10 +34,10 @@ namespace EduGrade.Application.Services
             await _unitOfWork.SaveChangesAsync();
         }
 
-        public async Task<PagedResponse<SystemLogDto>> GetLogsAsync(QueryParameters query)
+        public async Task<IDataResult<PagedResponse<SystemLogDto>>> GetLogsAsync(QueryParameters query)
         {
             var logsQuery = _unitOfWork.Repository<SystemLog>().Query();
-            return await logsQuery.ToPagedResponseAsync<SystemLog, SystemLogDto>(query, _mapper);
+            return new SuccessDataResult<PagedResponse<SystemLogDto>>(await logsQuery.ToPagedResponseAsync<SystemLog, SystemLogDto>(query, _mapper));
         }
     }
 }
