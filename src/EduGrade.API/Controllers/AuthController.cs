@@ -69,6 +69,17 @@ namespace EduGrade.API.Controllers
             return response.Success ? Ok(response.Data) : BadRequest(response.Message);
         }
 
+        [HttpPost("refresh")]
+        public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequestDto request)
+        {
+            var response = await _authService.RefreshTokenAsync(request);
+            if (!response.Success)
+            {
+                return Unauthorized(new { message = response.Message });
+            }
+            return Ok(response.Data);
+        }
+
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterRequestDto request)
         {

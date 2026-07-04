@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Microsoft.AspNetCore.Identity;
 
 namespace EduGrade.Domain.Entities
@@ -7,6 +7,9 @@ namespace EduGrade.Domain.Entities
     {
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
+
+        public string? RefreshToken { get; set; }
+        public System.DateTime? RefreshTokenExpiryTime { get; set; }
 
         public virtual ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
         public virtual Teacher? Teacher { get; set; }

@@ -30,12 +30,12 @@ The system is built around a logical academic flow:
 4. **Grading (Exams):** A Teacher can only record exam scores for students who are actively enrolled in their assigned lessons. This ensures strict data integrity and role isolation.
 
 ### 🌟 Features
-- **Role-Based Access Control (RBAC)**: Distinct permissions and views for `Admin`, `Teacher`, and `Student` roles.
-- **Dashboard & Analytics**: Real-time insights, score tracking, and system audit logs.
-- **User Management**: Add, update, and manage student and teacher profiles.
+- **Role-Based Access Control (RBAC)**: Distinct permissions and views for `Admin`, `Teacher`, and `Student` roles. Strict data isolation ensures students only see their own grades and enrolled lessons.
+- **Dashboard & Analytics**: Real-time insights, score tracking, and system audit logs. (Audit logs and metrics restricted to Admin).
+- **User Management & Profiles**: Add, update, and manage student and teacher profiles. Authenticated users can manage their own personal profile and update passwords.
 - **Academic Management**: Course/Lesson creation, assigning students to lessons, and tracking exams and grading.
-- **Security**: JWT-based authentication with granular permission checks.
-- **Responsive UI**: A modern, glassmorphism-inspired beautiful interface built with Angular.
+- **Security & Stability**: JWT-based authentication with granular permission checks. Automatic session management with a 401 interceptor for secure auto-logouts. Unified API responses using a standardized `Result Pattern`.
+- **Responsive UI**: A modern, glassmorphism-inspired beautiful interface built with Angular, featuring password visibility toggles and dynamic score badges.
 
 ### 🔑 Default Credentials & Seed Data
 To make testing fast and easy, the project includes an automated seed process. Once the database is created, the system can be populated with sample roles, claims, teachers, students, lessons, and exams (this can be triggered via Swagger at `POST /api/auth/seed`).
@@ -132,12 +132,12 @@ Sistem məntiqi bir akademik ardıcıllıq üzərində qurulmuşdur:
 4. **İmtahan Qiymətləndirməsi:** Müəllim **yalnız və yalnız** öz dərsinə qeydiyyatdan keçmiş tələbələr üçün imtahan qiyməti yaza bilər. Bu isə məlumatların dəqiqliyini və rolların təhlükəsizliyini təmin edir.
 
 ### 🌟 Xüsusiyyətlər
-- **Rollara Əsaslanan İdarəetmə (RBAC)**: `Admin`, `Müəllim` (Teacher) və `Tələbə` (Student) rolları üçün xüsusi icazələr və ekranlar.
-- **İdarə Paneli (Dashboard)**: Real vaxt statistikaları, qiymət izləmə və sistem fəaliyyət jurnalları (Audit Logs).
-- **İstifadəçi İdarəetməsi**: Tələbə və müəllim profillərinin əlavə edilməsi, yenilənməsi və idarə olunması.
+- **Rollara Əsaslanan İdarəetmə (RBAC)**: `Admin`, `Müəllim` (Teacher) və `Tələbə` (Student) rolları üçün xüsusi icazələr və ekranlar. Qatı məlumat izolyasiyası sayəsində tələbələr yalnız öz dərslərini və qiymətlərini görə bilərlər.
+- **İdarə Paneli (Dashboard)**: Real vaxt statistikaları, qiymət izləmə və sistem fəaliyyət jurnalları (Audit Logs). (Audit jurnalları və həssas metriklər yalnız Adminlər üçündür).
+- **İstifadəçi və Profil İdarəetməsi**: Tələbə və müəllim profillərinin əlavə edilməsi, yenilənməsi və idarə olunması. İstifadəçilər öz profillərinə daxil olub şəxsi məlumatlarını və şifrələrini yeniləyə bilərlər.
 - **Akademik İdarəetmə**: Dərs/Kurs yaradılması, tələbələrin dərslərə qeydiyyatı, imtahanların və qiymətləndirmələrin izlənməsi.
-- **Təhlükəsizlik**: Detallı icazə yoxlamaları ilə JWT əsaslı autentifikasiya.
-- **Müasir UI**: Angular ilə qurulmuş, Glassmorphism dizayn üslublu gözəl və responsiv interfeys.
+- **Təhlükəsizlik və Stabillik**: Detallı icazə yoxlamaları ilə JWT əsaslı autentifikasiya. 401 interceptor sayəsində vaxtı bitmiş sessiyalar üçün avtomatik və təhlükəsiz çıxış (logout). `Result Pattern` istifadə edərək standartlaşdırılmış API cavabları.
+- **Müasir UI**: Angular ilə qurulmuş, Glassmorphism dizayn üslublu gözəl və responsiv interfeys, şifrə göstər/gizlət funksiyası və dinamik qiymət rəngləndirmələri.
 
 ### 🔑 Standart Giriş Məlumatları və Test Dataları (Seed Data)
 Layihəni ilk dəfə işə saldıqda sistemi asanlıqla test edə bilməyiniz üçün avtomatik nümunə (seed) məlumatları yaradılır. Rollar, müəllimlər, tələbələr, dərslər və imtahan qiymətləri verilənlər bazasına yüklənir (bunu Swagger vasitəsilə `POST /api/auth/seed` endpoint-i ilə də etmək mümkündür).

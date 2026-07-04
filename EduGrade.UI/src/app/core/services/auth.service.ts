@@ -52,6 +52,7 @@ export class AuthService {
 
   logout(): void {
     localStorage.removeItem('token');
+    localStorage.removeItem('refreshToken');
     localStorage.removeItem('user');
     this.currentUser.set(null);
   }
@@ -73,8 +74,27 @@ export class AuthService {
     return localStorage.getItem('token');
   }
 
+  getRefreshToken(): string | null {
+    return localStorage.getItem('refreshToken');
+  }
+
+  refreshTokenRequest(): Observable<LoginResponse> {
+    const token = this.getToken();
+    const refreshToken = this.getRefreshToken();
+    
+    return this.http.post<LoginResponse>(`${this.apiUrl}/refresh`, {
+      accessToken: token,
+      refreshToken: refreshToken
+    }).pipe(
+      tap(res => this.handleAuthSuccess(res))
+    );
+  }
+
   private handleAuthSuccess(res: LoginResponse): void {
     localStorage.setItem('token', res.token);
+    if (res.refreshToken) {
+      localStorage.setItem('refreshToken', res.refreshToken);
+    }
     const user: User = {
       username: res.username,
       email: res.email,

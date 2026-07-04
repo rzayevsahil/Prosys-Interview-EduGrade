@@ -1,4 +1,4 @@
-﻿using EduGrade.Application.Common.Results;
+using EduGrade.Application.Common.Results;
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
@@ -109,11 +109,18 @@ namespace EduGrade.Infrastructure.Identity
             var token = tokenHandler.CreateToken(tokenDescriptor);
             var tokenString = tokenHandler.WriteToken(token);
 
+            // Generate Refresh Token
+            var refreshToken = GenerateRefreshToken();
+            user.RefreshToken = refreshToken;
+            user.RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(7);
+            await _userManager.UpdateAsync(user);
+
             var primaryRole = roleNames.FirstOrDefault() ?? "Student";
 
             return new SuccessDataResult<LoginResponseDto>(new LoginResponseDto
             {
                 Token = tokenString,
+                RefreshToken = refreshToken,
                 Username = user.UserName ?? string.Empty,
                 Email = user.Email ?? string.Empty,
                 FirstName = user.FirstName ?? string.Empty,
@@ -121,6 +128,107 @@ namespace EduGrade.Infrastructure.Identity
                 Role = primaryRole,
                 StudentNumber = studentNumber
             });
+        }
+
+        private string GenerateRefreshToken()
+        {
+            var randomNumber = new byte[32];
+            using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create())
+            {
+                rng.GetBytes(randomNumber);
+                return Convert.ToBase64String(randomNumber);
+            }
+        }
+
+        public async Task<IDataResult<LoginResponseDto>> RefreshTokenAsync(RefreshTokenRequestDto request)
+        {
+            var principal = GetPrincipalFromExpiredToken(request.AccessToken);
+            if (principal == null) return new ErrorDataResult<LoginResponseDto>("Invalid access token or refresh token");
+
+            var username = principal.Identity?.Name;
+            var user = await _userManager.FindByNameAsync(username ?? "");
+
+            if (user == null || user.RefreshToken != request.RefreshToken || user.RefreshTokenExpiryTime <= DateTime.UtcNow)
+                return new ErrorDataResult<LoginResponseDto>("Invalid access token or refresh token");
+
+            // Get custom roles and claims
+            var userRoles = await _context.CustomUserRoles
+                .Where(x => x.UserId == user.Id)
+                .Include(x => x.Role)
+                .ThenInclude(r => r.RoleClaims)
+                .ThenInclude(rc => rc.Claim)
+                .ToListAsync();
+
+            var roleNames = userRoles.Select(x => x.Role.Name).ToList();
+
+            var newAccessToken = GenerateAccessToken(principal.Claims);
+            var newRefreshToken = GenerateRefreshToken();
+
+            user.RefreshToken = newRefreshToken;
+            await _userManager.UpdateAsync(user);
+
+            var primaryRole = roleNames.FirstOrDefault() ?? "Student";
+
+            int? studentNumber = null;
+            if (roleNames.Contains("Student"))
+            {
+                var student = await _context.Students.FirstOrDefaultAsync(s => s.ApplicationUserId == user.Id);
+                if (student != null)
+                {
+                    studentNumber = student.Number;
+                }
+            }
+
+            return new SuccessDataResult<LoginResponseDto>(new LoginResponseDto
+            {
+                Token = newAccessToken,
+                RefreshToken = newRefreshToken,
+                Username = user.UserName ?? string.Empty,
+                Email = user.Email ?? string.Empty,
+                FirstName = user.FirstName ?? string.Empty,
+                LastName = user.LastName ?? string.Empty,
+                Role = primaryRole,
+                StudentNumber = studentNumber
+            });
+        }
+
+        private string GenerateAccessToken(IEnumerable<System.Security.Claims.Claim> claims)
+        {
+            var tokenHandler = new JwtSecurityTokenHandler();
+            var key = Encoding.UTF8.GetBytes(_configuration["JwtSettings:Secret"] ?? "SuperSecretKeyThatIsAtLeast32BytesLong!");
+
+            var tokenDescriptor = new SecurityTokenDescriptor
+            {
+                Subject = new ClaimsIdentity(claims),
+                Expires = DateTime.UtcNow.AddMinutes(double.Parse(_configuration["JwtSettings:ExpiryInMinutes"] ?? "60")),
+                Issuer = _configuration["JwtSettings:Issuer"],
+                Audience = _configuration["JwtSettings:Audience"],
+                SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
+            };
+
+            var token = tokenHandler.CreateToken(tokenDescriptor);
+            return tokenHandler.WriteToken(token);
+        }
+
+        private ClaimsPrincipal? GetPrincipalFromExpiredToken(string token)
+        {
+            var tokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateAudience = true,
+                ValidateIssuer = true,
+                ValidateIssuerSigningKey = true,
+                ValidIssuer = _configuration["JwtSettings:Issuer"],
+                ValidAudience = _configuration["JwtSettings:Audience"],
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["JwtSettings:Secret"] ?? "SuperSecretKeyThatIsAtLeast32BytesLong!")),
+                ValidateLifetime = false // Here we are saying that we don't care about the token's expiration date
+            };
+
+            var tokenHandler = new JwtSecurityTokenHandler();
+            var principal = tokenHandler.ValidateToken(token, tokenValidationParameters, out SecurityToken securityToken);
+            if (securityToken is not JwtSecurityToken jwtSecurityToken || !jwtSecurityToken.Header.Alg.Equals(SecurityAlgorithms.HmacSha256, StringComparison.InvariantCultureIgnoreCase))
+                throw new SecurityTokenException("Invalid token");
+
+            return principal;
         }
 
         public async Task<IDataResult<UserProfileDto>> GetProfileAsync(int userId)

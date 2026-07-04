@@ -1,4 +1,4 @@
-export interface User {
+﻿export interface User {
   username: string;
   email: string;
   firstName: string;
@@ -9,6 +9,7 @@ export interface User {
 
 export interface LoginResponse {
   token: string;
+  refreshToken: string;
   username: string;
   email: string;
   firstName: string;
