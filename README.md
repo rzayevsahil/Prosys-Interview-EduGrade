@@ -201,3 +201,104 @@ Layihəni ilk dəfə işə saldıqda sistemi asanlıqla test edə bilməyiniz ü
    npm start
    ```
 5. Brauzerinizdə `http://localhost:4200` ünvanına daxil olun.
+---
+
+## 🇹🇷 Türkçe
+
+EduGrade, derslerin, öğretmenlerin, öğrencilerin ve sınavların yönetimini kolaylaştırmak için tasarlanmış kapsamlı ve rol tabanlı bir eğitim yönetim sistemidir. Arka planda modern Clean Architecture (Temiz Mimari) deseni, ön planda ise dinamik bir Angular uygulaması ile oluşturulmuş bu sistem, farklı kullanıcı tipleri için güvenli ve verimli iş akışları sağlar.
+
+### 👥 Roller ve İzinler (Yetkiler)
+Sistem, özel Rol Tabanlı Erişim Kontrolü (RBAC) mantığıyla çalışır. Her bir rolün işlevi ve yetkileri aşağıdaki gibidir:
+
+1. **Admin**
+   - **Erişim Seviyesi:** Sisteme Tam Kontrol.
+   - **İzinler:** Sistemdeki her şeyi (Dersler, Öğretmenler, Öğrenciler, Sınavlar) oluşturabilir, düzenleyebilir, görüntüleyebilir ve silebilir.
+   - **Özel İzin:** Sadece Admin kullanıcıları, tüm kullanıcı faaliyetlerini (kimin giriş yaptığını, nelerin güncellendiğini/silindiğini) izleyen **Sistem Faaliyet Günlüklerini (Audit Logs)** görüntüleyebilir.
+
+2. **Öğretmen (Teacher)**
+   - **Erişim Seviyesi:** Akademik Yönetim.
+   - **İzinler:** Sadece kendilerine atanan dersleri ve bu derslerdeki öğrencileri yönetebilirler. Kendi öğrencilerine sınav notları girebilir veya mevcut notları güncelleyebilirler.
+   - **Kısıtlamalar:** Sistem günlüklerini (Audit Logs) görüntüleyemezler, diğer öğretmenlerin verilerine müdahale edemezler ve sistemin genel yapılandırmasını değiştiremezler.
+
+3. **Öğrenci (Student)**
+   - **Erişim Seviyesi:** Sadece Okuma / Kişisel Ekran.
+   - **İzinler:** Sadece kendi profil bilgilerini görüntüleyebilir, kayıtlı oldukları dersleri görebilir ve kendi sınav sonuçlarını (ayrıca genel not ortalamalarını) takip edebilirler.
+   - **Kısıtlamalar:** Hiçbir akademik veriyi düzenleyemezler, diğer öğrencilerin notlarını göremezler ve yönetim panellerine erişim hakları yoktur.
+
+### ⚙️ Temel İş Akışı
+Sistem mantıksal bir akademik sıralama üzerine kurulmuştur:
+1. **Kullanıcı Yönetimi:** Admin sisteme Öğretmen ve Öğrencileri ekler.
+2. **Ders Oluşturma:** Admin veya Öğretmenler Dersleri (Lessons) oluşturur ve bir öğretmen atar.
+3. **Kayıt:** Öğrenciler ilgili derslere kaydedilir.
+4. **Sınav Değerlendirmesi:** Öğretmen **sadece ve sadece** kendi dersine kayıtlı öğrenciler için sınav notu girebilir. Bu durum veri doğruluğunu ve rol güvenliğini sağlar.
+
+### 🌟 Özellikler
+- **Rol Tabanlı Erişim Kontrolü (RBAC)**: `Admin`, `Öğretmen` ve `Öğrenci` rolleri için özel izinler ve ekranlar. Sıkı veri izolasyonu sayesinde öğrenciler sadece kendi derslerini ve notlarını görebilirler.
+- **Yönetim Paneli (Dashboard)**: Gerçek zamanlı istatistikler, not takibi ve sistem faaliyet günlükleri (Audit Logs). (Audit günlükleri ve hassas metrikler sadece Adminler içindir).
+- **Kullanıcı ve Profil Yönetimi**: Öğrenci ve öğretmen profillerinin eklenmesi, güncellenmesi ve yönetilmesi. Kullanıcılar kendi profillerine giriş yapıp kişisel bilgilerini ve şifrelerini güncelleyebilirler.
+- **Akademik Yönetim**: Ders/Kurs oluşturma, öğrencilerin derslere kaydı, sınavların ve değerlendirmelerin takibi.
+- **Güvenlik ve Kararlılık**: Detaylı izin kontrolleriyle JWT tabanlı kimlik doğrulama. **Refresh Token** mimarisi sayesinde kesintisiz ve güvenli oturum yönetimi. Standartlaştırılmış API yanıtları için `Result Pattern` kullanımı.
+- **Modern UI**: Angular ile oluşturulmuş, Glassmorphism tasarım stiline sahip şık ve duyarlı (responsive) arayüz, şifre göster/gizle işlevi ve dinamik not renklendirmeleri.
+
+### 🔑 Standart Giriş Bilgileri ve Test Verileri (Seed Data)
+Projeyi ilk kez çalıştırdığınızda sistemi kolayca test edebilmeniz için otomatik örnek (seed) veriler oluşturulur. Roller, öğretmenler, öğrenciler, dersler ve sınav notları veritabanına yüklenir (bu işlem Swagger üzerinden `POST /api/auth/seed` endpoint'i ile de tetiklenebilir).
+
+**Test Hesapları:**
+- **Admin**: Kullanıcı adı: `admin` | Şifre: `Admin123!`
+- **Öğretmen (Teacher)**: Kullanıcı adı: `aynur.aliyeva@edugrade.com` | Şifre: `Password123!`
+- **Öğrenci (Student)**: Kullanıcı adı: `10001` veya `10001@edugrade.com` | Şifre: `Password123!` (10010'a kadar olan diğer numaraları da deneyebilirsiniz)
+
+*Not: Öğretmenler sisteme e-posta adresleriyle giriş yaparlar. Öğrenciler ise hem kendi Öğrenci Numaraları (Student Number) hem de kurumsal e-postaları (örn. 10001@edugrade.com) ile giriş yapabilirler.*
+
+### 🛠️ Teknolojiler ve Sürümler
+
+**Arka Plan (Backend):**
+- **.NET SDK:** `9.0`
+- **Framework:** `ASP.NET Core Web API`
+- **Mimari:** Clean Architecture (Domain, Application, Infrastructure, API katmanları)
+- **Tasarım Kalıpları:** `Repository Pattern` ve `Unit of Work (UoW)`
+- **ORM ve Veritabanı:** `Entity Framework Core 9.0.0` ve `SQL Server`
+- **Doğrulama ve Eşleme:** `FluentValidation.AspNetCore 11.3.1`, `AutoMapper`
+- **API Belgelendirmesi:** `Swagger / OpenAPI`
+- **Kimlik Doğrulama:** `JWT Bearer Tokens` & `Refresh Tokens`
+
+**Ön Plan (Frontend):**
+- **Framework:** `Angular 21.2.0`
+- **Dil:** `TypeScript 5.9.2`
+- **Stil:** Vanilla CSS (Glassmorphism & Modern UI)
+- **Bildirimler:** `ngx-toastr 20.0.5`
+
+### 🚀 Proje Nasıl Çalıştırılır
+
+#### 1. Arka Plan (API) Kurulumu
+1. Bilgisayarınızda **.NET 9 SDK** ve **SQL Server** (örn. SQLEXPRESS) kurulu olduğundan emin olun.
+2. Terminali açın ve API klasörüne gidin:
+   ```bash
+   cd src/EduGrade.API
+   ```
+3. Bağımlılıkları yükleyin:
+   ```bash
+   dotnet restore
+   ```
+4. (İsteğe Bağlı) `appsettings.json` dosyasına girerek `DefaultConnection` satırının yerel SQL Server bilgilerinize uygun olduğunu doğrulayın.
+5. Uygulamayı çalıştırın:
+   ```bash
+   dotnet run
+   ```
+   *API çalışmaya başlayacak ve API'leri test etmek için Swagger UI aktif olacaktır.*
+
+#### 2. Ön Plan (UI) Kurulumu
+1. Bilgisayarınızda **Node.js** (v18+) ve **npm** kurulu olduğundan emin olun.
+2. Yeni bir terminal açın ve UI klasörüne gidin:
+   ```bash
+   cd EduGrade.UI
+   ```
+3. Bağımlılıkları (paketleri) yükleyin:
+   ```bash
+   npm install
+   ```
+4. Geliştirme (development) sunucusunu başlatın:
+   ```bash
+   npm start
+   ```
+5. Tarayıcınızda `http://localhost:4200` adresine gidin.
